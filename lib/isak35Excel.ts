@@ -1,3 +1,4 @@
+import { fmtHariIni, fmtTanggal } from "./tanggal";
 import type { Worksheet } from "exceljs";
 import { num } from "./kasBank";
 import { Isak35Response } from "./laporanKeuangan";
@@ -59,7 +60,7 @@ function addDetailSheet(ws: Worksheet, tipe: "Penerimaan" | "Pengeluaran", rows:
     .forEach((t) => {
       total += num(t.amount);
       const row = ws.addRow([
-        t.date.slice(0, 10),
+        fmtTanggal(t.date),
         t.code,
         t.name,
         t.category_label || t.category,
@@ -126,7 +127,7 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
   ]);
 
   const wb = new ExcelJS.Workbook();
-  const TODAY = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+  const TODAY = fmtHariIni();
 
   // ── Sheet 1: Posisi Keuangan ──
   const ws1 = wb.addWorksheet("1. Posisi Keuangan");

@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -8,7 +9,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag, GrayTag } from "@/components/DanaTag";
-import { Field, Input, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Input, MoneyInput, Select, Textarea, TanggalInput } from "@/components/Field";
 import { NoTransaksi } from "@/components/NoTransaksi";
 import { PenerimaanDetail } from "@/components/PenerimaanDetail";
 import { PenerimaInput } from "@/components/PenerimaInput";
@@ -33,6 +34,7 @@ import { listTransactionNames, TransactionName } from "@/lib/transactionNames";
 import { listTransactions, TransactionRow } from "@/lib/transactions";
 import { useAuth } from "@/lib/useAuth";
 import { useVihara } from "@/lib/useVihara";
+import { KM_STATUS_LABEL, KM_STATUS_TITLE, KM_STATUS_TONE } from "@/lib/statusTransaksi";
 
 // ============================================================================
 // Input Penerimaan (FV-45).
@@ -367,8 +369,7 @@ function IsiPenerimaan() {
             />
             {/* Urutan: kapan & dari siapa → dana apa → lewat mana → berapa & buktinya. */}
             <Field label="Tanggal *">
-              <Input
-                type="date"
+              <TanggalInput
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -671,7 +672,7 @@ function IsiPenerimaan() {
                         testId={`no-transaksi-${r.id}`}
                       />
                     </Td>
-                    <Td>{r.date.slice(0, 10)}</Td>
+                    <Td>{fmtTanggal(r.date)}</Td>
                     <Td className="whitespace-nowrap">{r.vihara_name ?? "—"}</Td>
                     <Td>{r.name ?? "—"}</Td>
                     <Td>
@@ -687,9 +688,15 @@ function IsiPenerimaan() {
                       {fmtRp(r.amount)}
                     </Td>
                     <Td>
-                      <Badge tone={STATUS_TONE[r.status as PenerimaanStatus] ?? "neutral"}>
-                        {STATUS_LABEL[r.status as PenerimaanStatus] ?? r.status}
-                      </Badge>
+                      {r.km_status && r.status === "posted" ? (
+                        <span title={KM_STATUS_TITLE[r.km_status]}>
+                          <Badge tone={KM_STATUS_TONE[r.km_status]}>{KM_STATUS_LABEL[r.km_status]}</Badge>
+                        </span>
+                      ) : (
+                        <Badge tone={STATUS_TONE[r.status as PenerimaanStatus] ?? "neutral"}>
+                          {STATUS_LABEL[r.status as PenerimaanStatus] ?? r.status}
+                        </Badge>
+                      )}
                     </Td>
                     <TdAksi>
                       <Button

@@ -1,11 +1,12 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
 import { DANA_CATEGORY_LABEL } from "@/components/DanaTag";
-import { Field, FormGrid, Input, Select } from "@/components/Field";
+import { Field, FormGrid, Input, Select, TanggalInput } from "@/components/Field";
 import { Toast } from "@/components/Toast";
 import { exportCetakExcel, groupCetak } from "@/lib/cetakExcel";
 import { num } from "@/lib/kasBank";
@@ -29,14 +30,7 @@ const MAX_PAGES = 10; // cap pagination per tipe (10 × 200 = 2.000 baris)
 const fmtRp = (n: number) =>
   (n < 0 ? "-" : "") + "Rp " + Math.round(Math.abs(n)).toLocaleString("id-ID");
 
-const fmtDate = (iso: string) =>
-  iso
-    ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      })
-    : "—";
+const fmtDate = (iso: string) => fmtTanggal(iso);
 
 function isoToday(): string {
   const d = new Date();
@@ -330,16 +324,14 @@ export default function CetakPage() {
               </Select>
             </Field>
             <Field label="Dari Tanggal">
-              <Input
-                type="date"
+              <TanggalInput
                 value={dari}
                 onChange={(e) => setDari(e.target.value)}
                 aria-label="Dari tanggal"
               />
             </Field>
             <Field label="Sampai Tanggal">
-              <Input
-                type="date"
+              <TanggalInput
                 value={sampai}
                 onChange={(e) => setSampai(e.target.value)}
                 aria-label="Sampai tanggal"

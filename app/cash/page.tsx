@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -20,8 +21,7 @@ import { useVihara } from "@/lib/useVihara";
 import { journalSourceLabel } from "@/lib/journal";
 
 const fmtRp = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
-const fmtTgl = (iso: string) =>
-  new Date(iso.slice(0, 10)).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const fmtTgl = (iso: string) => fmtTanggal(iso);
 
 export default function KasBankPage() {
   const router = useRouter();

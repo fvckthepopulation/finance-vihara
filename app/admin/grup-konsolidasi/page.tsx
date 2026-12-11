@@ -1,12 +1,13 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { dialog } from "@/components/Dialog";
-import { Field, Input, Select, Textarea } from "@/components/Field";
+import { Field, Input, Select, Textarea, TanggalInput } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { AdminUser, listAdminUsers } from "@/lib/admin";
 import { GrupKonsolidasi, GrupInput, hapusGrup, listGrup, simpanGrup } from "@/lib/konsolidasiGrup";
@@ -25,7 +26,7 @@ import { useAuth } from "@/lib/useAuth";
 
 const tgl = (iso: string | null) =>
   iso
-    ? new Date(`${iso}T00:00:00`).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+    ? fmtTanggal(iso)
     : "sekarang";
 
 export default function GrupKonsolidasiPage() {
@@ -230,10 +231,10 @@ function GrupForm({ item, onClose, onSaved }: { item: GrupKonsolidasi | null; on
                   </Select>
                 </Field>
                 <Field label={i === 0 ? "Mulai" : ""}>
-                  <Input type="date" required value={a.start_date} onChange={(e) => ubahAnggota(i, { start_date: e.target.value })} data-testid="grup-anggota-mulai" />
+                  <TanggalInput required value={a.start_date} onChange={(e) => ubahAnggota(i, { start_date: e.target.value })} data-testid="grup-anggota-mulai" />
                 </Field>
                 <Field label={i === 0 ? "Selesai" : ""}>
-                  <Input type="date" value={a.end_date} onChange={(e) => ubahAnggota(i, { end_date: e.target.value })} data-testid="grup-anggota-selesai" />
+                  <TanggalInput value={a.end_date} onChange={(e) => ubahAnggota(i, { end_date: e.target.value })} data-testid="grup-anggota-selesai" />
                 </Field>
                 <Button
                   type="button"

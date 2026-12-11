@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { SelectHTMLAttributes, FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -29,8 +30,7 @@ import { useVihara } from "@/lib/useVihara";
 
 const fmtRp = (n: string | number | null | undefined) =>
   "Rp " + Math.round(num(n)).toLocaleString("id-ID");
-const fmtTgl = (iso: string) =>
-  new Date(iso.slice(0, 10)).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const fmtTgl = (iso: string) => fmtTanggal(iso);
 
 /** Baris pending yang masih di gateway (status absen → dianggap Escrow). */
 const isEscrow = (p: PgClearingPending) => (p.status ?? "Escrow") !== "Settled";
@@ -328,10 +328,13 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
   return (
     <div className="px-5 py-5 sm:px-6">
       <InfoAlert>
-        Saldo akun <strong>1160 · Payment Gateway Clearing</strong> = donasi KM yang sudah dibayar
-        donatur (status Paid/Escrow) namun belum di-settle KM ke Bank Donasi vihara. Alur:{" "}
-        <strong>Dr 1160/Kr 4110-4120</strong> (paid) → <strong>Dr 7140/Kr 1160</strong> (komisi) →{" "}
-        <strong>Dr 1130/Kr 1160</strong> (settle).
+        Saldo akun <strong>1160 · Payment Gateway Clearing (KM)</strong> = donasi lewat KalyanaMitta
+        yang sudah dibayar umat tetapi uangnya <strong>belum diterima</strong> di rekening vihara. Alur:{" "}
+        <strong>Dr 1160/Kr 4110-4120</strong> saat donasi dibayar (status <em>Di KalyanaMitta</em>) →
+        KM mentransfer per group (status <em>Ditransfer KM</em>, berita transfer = kode group) →
+        saat transfernya dicocokkan di <strong>Rekonsiliasi Bank</strong> dan rekonsiliasinya diselesaikan,
+        baru dijurnal <strong>Dr 7140/Kr 1160</strong> (komisi) dan <strong>Dr rekening/Kr 1160</strong> (uang masuk),
+        lalu donasinya <em>Settled</em>.
       </InfoAlert>
 
       {/* 3 stat box */}
@@ -419,6 +422,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
             ) : (
               pending.rows.map((p) => {
                 const escrow = isEscrow(p);
+                const ditransfer = p.status_key === "ditransfer";
                 return (
                   <tr key={p.id} data-testid="pg-pending-row" className="border-t border-km-border hover:bg-km-panel-soft">
                     <Td className="whitespace-nowrap">{fmtTgl(p.date)}</Td>
@@ -438,13 +442,18 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
                       <span
                         className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
                         style={
-                          escrow
-                            ? { background: "var(--km-amber-soft)", color: "var(--km-amber)" }
-                            : { background: "var(--km-green-soft)", color: "var(--km-green)" }
+                          !escrow
+                            ? { background: "var(--km-green-soft)", color: "var(--km-green)" }
+                            : ditransfer
+                              ? { background: "var(--km-blue-soft)", color: "var(--km-blue)" }
+                              : { background: "var(--km-amber-soft)", color: "var(--km-amber)" }
                         }
                       >
-                        {escrow ? "Escrow" : "Settled"}
+                        {!escrow ? "Settled" : ditransfer ? "Ditransfer KM" : "Di KalyanaMitta"}
                       </span>
+                      {ditransfer && p.settlement_ref && (
+                        <div className="mt-0.5 kode text-[10px] text-km-ink-muted">{p.settlement_ref} · menunggu rekon</div>
+                      )}
                     </Td>
                   </tr>
                 );
@@ -480,13 +489,13 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
             <tr>
               <Th>Tanggal</Th><Th>Ref</Th><Th>Donasi</Th>
               <Th className="text-right">Gross</Th><Th className="text-right">Komisi</Th>
-              <Th className="text-right">Net</Th><Th>Bank</Th><ThAksi />
+              <Th className="text-right">Net</Th><Th>Bank</Th><Th>Status</Th><ThAksi />
             </tr>
           </thead>
           <tbody>
             {settle.rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-km-ink-muted">
+                <td colSpan={9} className="px-3 py-6 text-center text-km-ink-muted">
                   {!pg ? "Memuat…" : cariSettle ? "Data tidak ditemukan" : "Belum ada settlement"}
                 </td>
               </tr>
@@ -503,6 +512,24 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
                     <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: "var(--km-bg)", color: "var(--km-ink-muted)" }}>
                       {s.bank_label}
                     </span>
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {s.status === "menunggu_rekon" ? (
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{ background: "var(--km-amber-soft)", color: "var(--km-amber)" }}
+                        title="KM sudah mentransfer. Cocokkan transfernya di Rekonsiliasi Bank (berita = kode group), lalu selesaikan rekonsiliasinya."
+                      >
+                        Menunggu rekon
+                      </span>
+                    ) : (
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{ background: "var(--km-green-soft)", color: "var(--km-green)" }}
+                      >
+                        Settled{s.reconciled_at ? ` · ${fmtTgl(s.reconciled_at)}` : ""}
+                      </span>
+                    )}
                   </Td>
                   <TdAksi><KmLink refCode={s.ref} /></TdAksi>
                 </tr>

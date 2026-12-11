@@ -43,6 +43,8 @@ export type TransactionRow = {
   method: string;
   source: TransactionRowSource;
   status: TransactionStatus;
+  /** Status donasi KalyanaMitta untuk penerimaan `source: "km"`; null selain itu. */
+  km_status?: "paid" | "ditransfer" | "settled" | null;
   counterparty: string | null;
   description: string | null;
   vihara_id: number | null;

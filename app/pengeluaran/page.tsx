@@ -7,7 +7,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { NoTransaksi } from "@/components/NoTransaksi";
 import { PembayaranDetail } from "@/components/PembayaranDetail";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
@@ -109,10 +109,10 @@ export default function DaftarPengeluaranPage() {
       <Card className="mb-3.5">
         <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-3 lg:grid-cols-6">
           <Field label="Dari tanggal">
-            <Input type="date" data-testid="filter-dari" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
+            <TanggalInput data-testid="filter-dari" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
           </Field>
           <Field label="Sampai tanggal">
-            <Input type="date" data-testid="filter-sampai" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
+            <TanggalInput data-testid="filter-sampai" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
           </Field>
           <Field label="Vihara">
             <Select data-testid="filter-vihara" value={f.vihara} onChange={(e) => setF({ ...f, vihara: e.target.value })}>

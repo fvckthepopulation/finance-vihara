@@ -35,6 +35,31 @@ export const STATUS_TONE: Record<
   cancelled: "danger",
 };
 
+/**
+ * Status donasi KalyanaMitta (penerimaan auto_credit). Dokumennya selalu
+ * posted, tapi uangnya baru diterima vihara setelah transfer KM direkonsiliasi
+ * — jadi daftar menampilkan status ini, bukan "Disetujui".
+ */
+export type KmStatus = "paid" | "ditransfer" | "settled";
+
+export const KM_STATUS_LABEL: Record<KmStatus, string> = {
+  paid: "Di KalyanaMitta",
+  ditransfer: "Ditransfer KM",
+  settled: "Settled",
+};
+
+export const KM_STATUS_TONE: Record<KmStatus, "neutral" | "info" | "warn" | "success" | "danger"> = {
+  paid: "warn",
+  ditransfer: "info",
+  settled: "success",
+};
+
+export const KM_STATUS_TITLE: Record<KmStatus, string> = {
+  paid: "Umat sudah membayar, uangnya masih dipegang KalyanaMitta (akun 1160).",
+  ditransfer: "KalyanaMitta sudah mentransfer. Cocokkan di Rekonsiliasi Bank lalu selesaikan rekonsiliasinya.",
+  settled: "Transfer KalyanaMitta sudah cocok di rekening koran.",
+};
+
 /** Masih boleh diubah/dihapus/diajukan pembuatnya (FV-44). */
 export const bisaDilanjutkan = (status: StatusTransaksi): boolean =>
   status === "draft" || status === "rejected";

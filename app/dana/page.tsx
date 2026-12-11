@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { SelectHTMLAttributes, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Td, Th } from "@/components/Tabel";
@@ -209,7 +210,7 @@ export default function DanaPage() {
               ) : (
                 active.rows.map((r) => (
                   <tr key={r.id} className="border-t border-km-border hover:bg-km-panel-soft">
-                    <Td className="whitespace-nowrap">{r.date.slice(0, 10)}</Td>
+                    <Td className="whitespace-nowrap">{fmtTanggal(r.date)}</Td>
                     <Td>{r.donor || r.name}</Td>
                     <Td>{r.received_by ?? "—"}</Td>
                     <Td>

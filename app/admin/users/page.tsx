@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { useEffect, useState } from "react";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { Td, TdAksi, Th, ThAksi } from "@/components/Tabel";
@@ -145,7 +146,7 @@ export default function AdminUsersPage() {
                   ))}
                 </Td>
                 <Td><ScopeCell user={u} /></Td>
-                <Td className="text-[11px] text-km-ink-muted">{u.created_at.slice(0, 10)}</Td>
+                <Td className="text-[11px] text-km-ink-muted">{fmtTanggal(u.created_at)}</Td>
                 <TdAksi>
                   <Button
                     size="sm"

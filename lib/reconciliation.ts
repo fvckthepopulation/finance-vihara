@@ -233,7 +233,11 @@ export const deleteRun = (runId: number) =>
 // PG Clearing (1160 · KalyanaMitta)
 // ---------------------------------------------------------------------------
 
-export type PgClearingPendingStatus = "Escrow" | "Settled";
+/** Label status donasi KM (lama: "Escrow"). */
+export type PgClearingPendingStatus = "Escrow" | "Di KalyanaMitta" | "Ditransfer KM" | "Settled";
+
+/** paid = uang masih di KM · ditransfer = KM sudah settle, menunggu rekon · settled = cocok di rekening koran. */
+export type KmDonationStatus = "paid" | "ditransfer" | "settled";
 
 export type PgClearingPending = {
   id: number;
@@ -245,8 +249,11 @@ export type PgClearingPending = {
   amount: string | number;
   /** Phase 7 — status per donasi dari KM. Absen → dianggap "Escrow". */
   status?: PgClearingPendingStatus;
+  status_key?: KmDonationStatus;
   /** Phase 7 — referensi donasi di KalyanaMitta (bisa sama dengan `reference`). */
   km_ref?: string | null;
+  /** Kode group settlement KM bila sudah ditransfer. */
+  settlement_ref?: string | null;
 };
 
 /** Phase 7 — batch settlement KM → Bank Donasi (maks. 20, terbaru dulu). */
@@ -259,6 +266,10 @@ export type PgClearingSettlement = {
   net: string | number;
   bank_label: string;
   donation_count: number;
+  /** menunggu_rekon = KM sudah transfer, belum dicocokkan di rekonsiliasi bank. */
+  status?: "menunggu_rekon" | "settled";
+  status_label?: string;
+  reconciled_at?: string | null;
 };
 
 export type PgClearingData = {

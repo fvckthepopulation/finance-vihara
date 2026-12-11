@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
-import { Field, Input, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Input, MoneyInput, Select, Textarea, TanggalInput } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { api, getMyScope, ScopeVihara } from "@/lib/api";
 import { bankBrand, listViharaBankAccounts, ViharaBankAccount } from "@/lib/kasBank";
@@ -180,7 +180,7 @@ export function TransferRekeningForm({
           </Select>
         </Field>
         <Field label="Tanggal *">
-          <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <TanggalInput required value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="Jumlah (Rp) *">
           <MoneyInput value={amount} onChange={setAmount} data-testid="transfer-jumlah" />

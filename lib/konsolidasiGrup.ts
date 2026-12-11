@@ -1,3 +1,4 @@
+import { fmtTanggal } from "./tanggal";
 import type { Row } from "exceljs";
 import { api } from "./api";
 import { num } from "./kasBank";
@@ -168,7 +169,7 @@ export async function exportGrupExcel(data: KonsolidasiGrupResponse, periodeLabe
       wp.addRow(["No. JE", "Tanggal", "Yayasan", "Deskripsi", "Akun", "Debit", "Kredit"]).font = { bold: true };
       const kode = new Map(data.anggota.map((a) => [a.yayasan.id, a.yayasan.code]));
       for (const t of p.transaksi) {
-        wp.addRow([t.code, t.tanggal, kode.get(t.entity_id) ?? "", t.deskripsi ?? "", t.akun, num(t.debit), num(t.kredit)]);
+        wp.addRow([t.code, fmtTanggal(t.tanggal), kode.get(t.entity_id) ?? "", t.deskripsi ?? "", t.akun, num(t.debit), num(t.kredit)]);
       }
       wp.addRow([]);
     }

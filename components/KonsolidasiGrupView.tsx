@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
@@ -9,8 +10,7 @@ import { BARIS_GRUP, exportGrupExcel, KonsolidasiGrupResponse } from "@/lib/kons
 const rp = (n: number) =>
   Math.abs(n) < 0.005 ? "–" : `${n < 0 ? "(" : ""}${Math.round(Math.abs(n)).toLocaleString("id-ID")}${n < 0 ? ")" : ""}`;
 
-const tgl = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const tgl = (iso: string) => fmtTanggal(iso);
 
 /**
  * Laporan Grup Konsolidasi (FV-66): kolom per yayasan anggota, kolom
@@ -99,7 +99,7 @@ export function KonsolidasiGrupView({
           <ul className="mt-1.5 list-disc pl-5">
             {p.transaksi.map((t, i) => (
               <li key={`${t.journal_entry_id}-${t.akun}-${i}`}>
-                {t.code} · {t.tanggal} · {kodeYayasan.get(t.entity_id) ?? ""} · akun {t.akun} ·{" "}
+                {t.code} · {fmtTanggal(t.tanggal)} · {kodeYayasan.get(t.entity_id) ?? ""} · akun {t.akun} ·{" "}
                 {num(t.debit) > 0 ? `Dr ${rp(num(t.debit))}` : `Kr ${rp(num(t.kredit))}`}
                 {t.deskripsi ? ` — ${t.deskripsi}` : ""}
               </li>

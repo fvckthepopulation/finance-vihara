@@ -1,11 +1,12 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Td, TdAksi, Th, ThAksi } from "@/components/Tabel";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
-import { Field, Input, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Input, MoneyInput, Select, Textarea, TanggalInput } from "@/components/Field";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { PettyCashDetail } from "@/components/PettyCashDetail";
 import { Toast } from "@/components/Toast";
@@ -39,8 +40,7 @@ import { useAuth } from "@/lib/useAuth";
 import { dialog } from "@/components/Dialog";
 
 const fmtRp = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
-const fmtTgl = (iso: string) =>
-  new Date(iso.slice(0, 10)).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const fmtTgl = (iso: string) => fmtTanggal(iso);
 const today = () => new Date().toLocaleDateString("en-CA");
 const CATATAN_MAKS = 500;
 
@@ -434,8 +434,7 @@ export default function PettyCashPage() {
             </Field>
             {/* Rentang tanggal (FV-86): inklusif, boleh diisi salah satu. */}
             <Field label="Dari tanggal">
-              <Input
-                type="date"
+              <TanggalInput
                 data-testid="kaskecil-dari"
                 value={dari}
                 max={sampai || undefined}
@@ -443,8 +442,7 @@ export default function PettyCashPage() {
               />
             </Field>
             <Field label="Sampai tanggal">
-              <Input
-                type="date"
+              <TanggalInput
                 data-testid="kaskecil-sampai"
                 value={sampai}
                 min={dari || undefined}
@@ -810,7 +808,7 @@ function TopupForm({
       {title && <CardHeader title={title} />}
       <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5">
         <Field label="Tanggal">
-          <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <TanggalInput required value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="PIC Kas Kecil">
           <Select required value={picId} onChange={(e) => setPicId(e.target.value)} disabled={needVihara}>
@@ -972,7 +970,7 @@ function UsageForm({
       {title && <CardHeader title={title} />}
       <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5">
         <Field label="Tanggal">
-          <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <TanggalInput required value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="PIC Kas Kecil">
           <Select required value={picId} onChange={(e) => setPicId(e.target.value)} disabled={needVihara}>

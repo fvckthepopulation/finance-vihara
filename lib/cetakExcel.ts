@@ -1,3 +1,4 @@
+import { fmtHariIni, fmtTanggal } from "./tanggal";
 import type { Worksheet } from "exceljs";
 import { num } from "./kasBank";
 import { labelSumber, TransactionRow } from "./transactions";
@@ -26,7 +27,7 @@ export function txName(t: TransactionRow): string {
   if (t.source === "jurnal_manual") {
     return [
       t.code,
-      t.date.slice(0, 10),
+      fmtTanggal(t.date),
       t.description || "",
       t.name || "",
       `dibuat ${t.created_by ?? "?"}, diposting ${t.posted_by ?? "?"}`,
@@ -102,7 +103,7 @@ export async function exportCetakExcel(opts: {
     return r;
   };
   addRow(`LAPORAN KEUANGAN — ${org.toUpperCase()}`, undefined, true);
-  addRow(`Periode: ${dari} s/d ${sampai}`, undefined, true);
+  addRow(`Periode: ${fmtTanggal(dari)} s/d ${fmtTanggal(sampai)}`, undefined, true);
   ws1.addRow([]);
   addRow("PENERIMAAN", undefined, true);
   ws1.addRow(["Uraian", "Jumlah (Rp)"]).font = { bold: true };
@@ -123,7 +124,7 @@ export async function exportCetakExcel(opts: {
   ws1.addRow([]);
   ws1.addRow([
     "Dicetak:",
-    new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }),
+    fmtHariIni(),
   ]);
 
   // ── Sheet 2: Detail Transaksi ──
@@ -146,7 +147,7 @@ export async function exportCetakExcel(opts: {
     .sort((a, b) => a.date.localeCompare(b.date))
     .forEach((t) => {
       const r = ws2.addRow([
-        t.date.slice(0, 10),
+        fmtTanggal(t.date),
         t.tipe,
         t.code,
         t.name ?? "",

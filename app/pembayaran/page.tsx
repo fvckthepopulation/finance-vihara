@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -8,7 +9,7 @@ import { Button } from "@/components/Button";
 import { Badge } from "@/components/Badge";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag, DANA_CATEGORY_LABEL, debetDanaCategory } from "@/components/DanaTag";
-import { Field, Input, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Input, MoneyInput, Select, Textarea, TanggalInput } from "@/components/Field";
 import { PenerimaInput } from "@/components/PenerimaInput";
 import { Toast } from "@/components/Toast";
 import { YayasanViharaFields, YayasanViharaValue } from "@/components/YayasanViharaFields";
@@ -359,8 +360,7 @@ function IsiPembayaran() {
             />
             {/* Urutan sama dengan Input Penerimaan: kapan & kepada siapa → dana apa → lewat mana → berapa & buktinya. */}
             <Field label="Tanggal *">
-              <Input
-                type="date"
+              <TanggalInput
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -656,7 +656,7 @@ function IsiPembayaran() {
                         testId={`no-transaksi-${r.id}`}
                       />
                     </Td>
-                    <Td>{r.date.slice(0, 10)}</Td>
+                    <Td>{fmtTanggal(r.date)}</Td>
                     <Td className="whitespace-nowrap">{r.vihara_name ?? "—"}</Td>
                     <Td>{r.name}</Td>
                     <Td>

@@ -1,12 +1,13 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Input, MoneyInput, Select } from "@/components/Field";
+import { Input, MoneyInput, Select, TanggalInput } from "@/components/Field";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
 import {
@@ -29,8 +30,7 @@ import { dialog } from "@/components/Dialog";
 
 const fmtRp = (n: string | number | null | undefined) =>
   "Rp " + Math.round(num(n)).toLocaleString("id-ID");
-const fmtTgl = (iso: string) =>
-  new Date(iso.slice(0, 10)).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const fmtTgl = (iso: string) => fmtTanggal(iso);
 const today = () => new Date().toLocaleDateString("en-CA");
 
 /** Arah mutasi baris koran — konvensi buku vihara: debit = masuk, kredit = keluar
@@ -167,7 +167,7 @@ export default function RekonsiliasiRunPage() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-km-border px-4 py-3">
             <p className="text-[12px] font-medium text-km-ink-soft">
-              Hasil Pencocokan Otomatis (jumlah + tanggal terdekat)
+              Hasil Pencocokan Otomatis (jumlah + tanggal terdekat · kode group KM)
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <SummaryTag bg="var(--km-green-soft)" color="var(--km-green)">{nCocok} Cocok</SummaryTag>
@@ -360,7 +360,7 @@ function AddLineBox({
       <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-[130px] flex-1 flex-col gap-1">
           <span className="text-[10px] font-medium text-km-ink-soft">Tanggal</span>
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <TanggalInput value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="flex min-w-[160px] flex-[2] flex-col gap-1">
           <span className="text-[10px] font-medium text-km-ink-soft">Keterangan</span>
@@ -638,8 +638,10 @@ function CompleteBar({
       <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2.5 text-[11px] leading-relaxed text-km-blue-ink lg:max-w-[520px]">
           Pencocokan otomatis berdasarkan <strong>jumlah sama</strong> dan{" "}
-          <strong>tanggal terdekat (±3 hari)</strong>, tipe (Kredit/Debit) harus sesuai. Item
-          rekening koran diinput manual atau via import CSV di atas.
+          <strong>tanggal terdekat (±3 hari)</strong>, tipe (Kredit/Debit) harus sesuai. Transfer
+          dari KalyanaMitta dicocokkan lewat <strong>kode group</strong> (mis. GRP-26120001) di berita
+          transfer dengan nominal yang sama persis. Jurnal settlement KM baru dibuat, dan donasinya baru
+          Settled, saat rekonsiliasi diselesaikan. Item rekening koran diinput manual atau via import CSV di atas.
         </div>
         <div className="flex flex-wrap items-end gap-2">
           {completed ? (

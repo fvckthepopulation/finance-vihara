@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggalWaktu } from "@/lib/tanggal";
 import { ApprovalRecord } from "@/lib/approvals";
 
 const ACTION_LABEL: Record<string, string> = {
@@ -45,7 +46,7 @@ export function ApprovalHistory({ record }: { record: ApprovalRecord }) {
               )}
             </span>
             <span className="text-[11px] text-km-ink-muted whitespace-nowrap">
-              {h.at.replace("T", " ").slice(0, 16)}
+              {fmtTanggalWaktu(h.at)}
             </span>
           </li>
         ))}

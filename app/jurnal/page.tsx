@@ -6,7 +6,7 @@ import { Td, TdAksi, Th, ThAksi } from "@/components/Tabel";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
-import { Field, Input, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Input, MoneyInput, Select, Textarea, TanggalInput } from "@/components/Field";
 import { YayasanViharaFields, YayasanViharaValue } from "@/components/YayasanViharaFields";
 import { fmtTanggal } from "@/lib/tanggal";
 import { Modal } from "@/components/Modal";
@@ -271,9 +271,9 @@ export default function JurnalPage() {
               </option>
             ))}
           </Select>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-w-36" />
+          <TanggalInput value={from} onChange={(e) => setFrom(e.target.value)} className="min-w-36" />
           <span className="text-[11px] text-km-ink-muted">s/d</span>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-w-36" />
+          <TanggalInput value={to} onChange={(e) => setTo(e.target.value)} className="min-w-36" />
           <Input
             data-testid="cari-jurnal"
             aria-label="Cari jurnal"
@@ -658,7 +658,7 @@ function ManualJournalForm({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tanggal">
-              <Input type="date" required value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />
+              <TanggalInput required value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />
             </Field>
             <Field label="Reference (opsional)">
               <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="cth: ADJ-2026-001" />
@@ -788,7 +788,7 @@ function ViewJournalModal({ id, onClose }: { id: number; onClose: () => void }) 
           {entry && (
             <>
               <div className="grid grid-cols-2 gap-3 text-[12px]">
-                <div><span className="text-km-ink-muted">Tanggal:</span> {entry.entry_date}</div>
+                <div><span className="text-km-ink-muted">Tanggal:</span> {fmtTanggal(entry.entry_date)}</div>
                 <div><span className="text-km-ink-muted">Sumber:</span> {journalSourceLabel(entry.reference_type)}</div>
                 <div className="col-span-2"><span className="text-km-ink-muted">Deskripsi:</span> {entry.description}</div>
                 {/* Penerima/donatur dan No. Bukti ikut tampil di detail,

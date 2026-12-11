@@ -14,7 +14,7 @@ import {
   postPettyCash,
   voidPettyCashMovement,
 } from "@/lib/pettyCash";
-import { fmtTanggal } from "@/lib/tanggal";
+import { fmtTanggal, fmtTanggalWaktu } from "@/lib/tanggal";
 import { useAuth } from "@/lib/useAuth";
 
 // ============================================================================
@@ -28,18 +28,7 @@ import { useAuth } from "@/lib/useAuth";
 const fmtRp = (n: string | number | null | undefined) =>
   "Rp " + Math.round(num(n ?? 0)).toLocaleString("id-ID");
 
-const fmtWaktu = (iso: string | null | undefined) => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return fmtTanggal(iso);
-  return d.toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+const fmtWaktu = (iso: string | null | undefined) => fmtTanggalWaktu(iso);
 
 const STATUS: Record<string, string> = {
   draft: "Draft",

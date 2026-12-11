@@ -7,7 +7,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { NoTransaksi } from "@/components/NoTransaksi";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { PenerimaanDetail } from "@/components/PenerimaanDetail";
@@ -15,6 +15,7 @@ import { getMyScope, ScopeVihara } from "@/lib/api";
 import { PenerimaanStatus, STATUS_LABEL, STATUS_TONE } from "@/lib/penerimaan";
 import { fmtTanggal } from "@/lib/tanggal";
 import { listDaftarTransaksi, TransactionsResponse } from "@/lib/transactions";
+import { KM_STATUS_LABEL, KM_STATUS_TITLE, KM_STATUS_TONE } from "@/lib/statusTransaksi";
 
 // ============================================================================
 // Daftar penerimaan lengkap (FV-38).
@@ -127,16 +128,14 @@ export default function DaftarPenerimaanPage() {
       <Card className="mb-3.5">
         <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-3 lg:grid-cols-7">
           <Field label="Dari tanggal">
-            <Input
-              type="date"
+            <TanggalInput
               data-testid="filter-dari"
               value={f.from}
               onChange={(e) => setF({ ...f, from: e.target.value })}
             />
           </Field>
           <Field label="Sampai tanggal">
-            <Input
-              type="date"
+            <TanggalInput
               data-testid="filter-sampai"
               value={f.to}
               onChange={(e) => setF({ ...f, to: e.target.value })}
@@ -282,9 +281,15 @@ export default function DaftarPenerimaanPage() {
                       {fmtRp(r.amount)}
                     </Td>
                     <Td>
-                      <Badge tone={STATUS_TONE[r.status as PenerimaanStatus] ?? "neutral"}>
-                        {STATUS_LABEL[r.status as PenerimaanStatus] ?? r.status}
-                      </Badge>
+                      {r.km_status && r.status === "posted" ? (
+                        <span title={KM_STATUS_TITLE[r.km_status]}>
+                          <Badge tone={KM_STATUS_TONE[r.km_status]}>{KM_STATUS_LABEL[r.km_status]}</Badge>
+                        </span>
+                      ) : (
+                        <Badge tone={STATUS_TONE[r.status as PenerimaanStatus] ?? "neutral"}>
+                          {STATUS_LABEL[r.status as PenerimaanStatus] ?? r.status}
+                        </Badge>
+                      )}
                     </Td>
                     <Td className="text-center">
                       {r.has_attachment ? (

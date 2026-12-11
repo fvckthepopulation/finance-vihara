@@ -5,7 +5,7 @@ import { getEntities, formatIDR, type Entity } from "@/lib/shared";
 import { getBalanceSheet, type BalanceSheet, type BSSection } from "@/lib/financials";
 import { AppShell } from "@/components/AppShell";
 import { Card } from "@/components/Card";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { Metric } from "@/components/Metric";
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -41,7 +41,7 @@ export default function BalanceSheetPage() {
         <>
           <div className="w-36">
             <Field label="Per tanggal">
-              <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+              <TanggalInput value={asOf} onChange={(e) => setAsOf(e.target.value)} />
             </Field>
           </div>
           <div className="w-40">

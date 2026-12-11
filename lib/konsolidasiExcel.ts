@@ -1,3 +1,4 @@
+import { fmtHariIni, fmtTanggal } from "./tanggal";
 import type { Row, Worksheet } from "exceljs";
 import { num } from "./kasBank";
 import { barisKonsolidasi, KonsolidasiEntry, KonsolidasiResponse, multiYayasan } from "./konsolidasi";
@@ -101,7 +102,7 @@ function addDetailSheet(ws: Worksheet, rows: TransactionRow[]) {
       const jm = t.source === "jurnal_manual";
       angka(
         ws.addRow([
-          t.date.slice(0, 10),
+          fmtTanggal(t.date),
           t.tipe,
           t.code,
           t.name ?? "",
@@ -138,11 +139,7 @@ export async function exportKonsolidasiExcel(opts: {
   if (!K) throw new Error("Belum ada data konsolidasi untuk diekspor.");
   // Beberapa yayasan: nama vihara diberi kode yayasannya (FV-63).
   const VD = barisKonsolidasi(data);
-  const TODAY = new Date().toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  const TODAY = fmtHariIni();
 
   // Detail per vihara di-fetch paralel dengan load ExcelJS.
   const [ExcelJS, details] = await Promise.all([

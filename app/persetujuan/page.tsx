@@ -7,7 +7,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { PembayaranDetail } from "@/components/PembayaranDetail";
 import { PenerimaanDetail } from "@/components/PenerimaanDetail";
@@ -186,10 +186,10 @@ export default function PersetujuanPage() {
       <Card className="mb-3.5">
         <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-3 lg:grid-cols-4">
           <Field label="Dari tanggal">
-            <Input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
+            <TanggalInput value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
           </Field>
           <Field label="Sampai tanggal">
-            <Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
+            <TanggalInput value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
           </Field>
           <Field label="Vihara">
             <Select

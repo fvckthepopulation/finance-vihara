@@ -58,7 +58,7 @@ test.describe("v43 daftar, pencarian & pagination", () => {
 
     // Bawaan rentang tanggal = bulan berjalan.
     const dari = await page.getByTestId("filter-dari").inputValue();
-    expect(dari, "tanggal awal = tanggal 1 bulan berjalan").toMatch(/^\d{4}-\d{2}-01$/);
+    expect(dari, "tanggal awal = tanggal 1 bulan berjalan (tampil dd-mm-yyyy)").toMatch(/^01-\d{2}-\d{4}$/);
 
     expect(await infoPagination(page)).toMatch(INFO);
 

@@ -5,7 +5,7 @@ import { getEntities, formatIDR, type Entity } from "@/lib/shared";
 import { getCashFlow, type CashFlow } from "@/lib/financials";
 import { AppShell } from "@/components/AppShell";
 import { Card } from "@/components/Card";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { Metric } from "@/components/Metric";
 
 const firstOfMonth = () => {
@@ -48,12 +48,12 @@ export default function CashFlowPage() {
         <>
           <div className="w-32">
             <Field label="Dari">
-              <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+              <TanggalInput value={start} onChange={(e) => setStart(e.target.value)} />
             </Field>
           </div>
           <div className="w-32">
             <Field label="Sampai">
-              <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <TanggalInput value={end} onChange={(e) => setEnd(e.target.value)} />
             </Field>
           </div>
           <div className="w-40">

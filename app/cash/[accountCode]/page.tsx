@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import {
@@ -12,7 +13,7 @@ import { AppShell } from "@/components/AppShell";
 import { Td, Th } from "@/components/Tabel";
 import { Badge } from "@/components/Badge";
 import { Card, CardHeader } from "@/components/Card";
-import { Field, Input, Select } from "@/components/Field";
+import { Field, Input, Select, TanggalInput } from "@/components/Field";
 import { Metric } from "@/components/Metric";
 
 const firstOfMonth = () => {
@@ -69,12 +70,12 @@ export default function BankBookPage({
         <>
           <div className="w-36">
             <Field label="Dari">
-              <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+              <TanggalInput value={start} onChange={(e) => setStart(e.target.value)} />
             </Field>
           </div>
           <div className="w-36">
             <Field label="Sampai">
-              <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <TanggalInput value={end} onChange={(e) => setEnd(e.target.value)} />
             </Field>
           </div>
           <div className="w-44">
@@ -166,7 +167,7 @@ export default function BankBookPage({
                               className="h-4 w-4 cursor-pointer accent-km-teal"
                             />
                           </Td>
-                          <Td>{r.entry_date.slice(0, 10)}</Td>
+                          <Td>{fmtTanggal(r.entry_date)}</Td>
                           <Td>
                             <p>{r.description || r.entry_description}</p>
                             {r.bank_statement_ref && (

@@ -1,7 +1,9 @@
 "use client";
 
+import { fmtTanggal } from "@/lib/tanggal";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { TanggalInput } from "@/components/Field";
 import { Td, TdAksi, Th, ThAksi } from "@/components/Tabel";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -236,18 +238,16 @@ export default function RiwayatPage() {
               </option>
             ))}
           </select>
-          <input
-            type="date"
+          <TanggalInput
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className={filterInputClass}
+            className="w-36 text-[12px]"
             aria-label="Dari tanggal"
           />
-          <input
-            type="date"
+          <TanggalInput
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className={filterInputClass}
+            className="w-36 text-[12px]"
             aria-label="Sampai tanggal"
           />
           <select
@@ -314,7 +314,7 @@ export default function RiwayatPage() {
                     key={`${r.tipe}-${r.id}`}
                     className="border-t border-km-border hover:bg-km-panel-soft"
                   >
-                    <Td className="whitespace-nowrap">{r.date.slice(0, 10)}</Td>
+                    <Td className="whitespace-nowrap">{fmtTanggal(r.date)}</Td>
                     <Td>
                       <div className="flex items-center gap-1.5">
                         <span className="text-km-ink">{r.name}</span>
