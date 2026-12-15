@@ -6,14 +6,17 @@ export type Vihara = {
   entity_id: number | null;
   entity?: { id: number; code: string; legal_name: string } | null;
   code: string;
+  /** ULID organisasi di KalyanaMitta — kunci pencocokan webhook KM. */
+  km_ulid: string | null;
   name: string;
   address: string | null;
   contact_pic: string | null;
   contact_phone: string | null;
   contact_email: string | null;
-  bank_name: string;
-  bank_account_number: string;
-  bank_account_holder: string;
+  /** Kosong untuk vihara yang didaftarkan otomatis dari webhook KM. */
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_account_holder: string | null;
   npwp: string | null;
   active: boolean;
   verified_at: string | null;
@@ -51,6 +54,8 @@ export type ViharaInput = {
   bank_account_number: string;
   bank_account_holder: string;
   npwp?: string | null;
+  /** Kosongkan ("") untuk melepas tautan ke KalyanaMitta. */
+  km_ulid?: string | null;
   active?: boolean;
 };
 
