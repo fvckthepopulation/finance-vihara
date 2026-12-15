@@ -195,10 +195,23 @@ function ViharaRow({
     <>
       <tr className="border-t border-km-border hover:bg-km-panel-soft">
         <Td className="kode">{v.code}</Td>
-        <Td className="font-medium">{v.name}</Td>
+        <Td className="font-medium">
+          {v.name}
+          {v.km_ulid && (
+            <div className="font-mono text-[10px] font-normal text-km-ink-muted" title="ULID organisasi di KalyanaMitta">
+              KM {v.km_ulid}
+            </div>
+          )}
+        </Td>
         <Td className="text-[11px] text-km-ink-muted">
-          {v.bank_name} {v.bank_account_number}<br />
-          a.n. {v.bank_account_holder}
+          {v.bank_account_number ? (
+            <>
+              {v.bank_name} {v.bank_account_number}<br />
+              a.n. {v.bank_account_holder}
+            </>
+          ) : (
+            "—"
+          )}
         </Td>
         <Td className="text-[11px] text-km-ink-muted">
           {v.contact_pic ?? "—"}<br />
@@ -462,6 +475,7 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
   const [bankAccountNumber, setBankAccountNumber] = useState(item?.bank_account_number ?? "");
   const [bankAccountHolder, setBankAccountHolder] = useState(item?.bank_account_holder ?? "");
   const [npwp, setNpwp] = useState(item?.npwp ?? "");
+  const [kmUlid, setKmUlid] = useState(item?.km_ulid ?? "");
   const [active, setActive] = useState(item?.active ?? true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -491,6 +505,7 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
       bank_account_number: bankAccountNumber,
       bank_account_holder: bankAccountHolder,
       npwp: npwp || null,
+      km_ulid: kmUlid.trim(),
       active,
     };
     try {
@@ -588,6 +603,19 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
               </label>
             </Field>
           </div>
+
+          <Field label="ULID KalyanaMitta (opsional)">
+            <Input
+              value={kmUlid}
+              onChange={(e) => setKmUlid(e.target.value.toUpperCase())}
+              placeholder="26 karakter, mis. 01KGRXPVEFPF1NHZ37505ZG3RD"
+              maxLength={26}
+              className="font-mono"
+            />
+            <p className="mt-1 text-[11px] text-km-ink-muted">
+              ULID organisasi ini di KalyanaMitta. Donasi KM dicocokkan lewat ULID ini, bukan kode vihara.
+            </p>
+          </Field>
 
           {error && (
             <p className="rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">
