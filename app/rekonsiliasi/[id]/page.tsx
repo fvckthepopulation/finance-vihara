@@ -2,28 +2,37 @@
 
 import { fmtTanggal } from "@/lib/tanggal";
 import Link from "next/link";
-import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Input, MoneyInput, Select, TanggalInput } from "@/components/Field";
+import { Field, MoneyInput, Select } from "@/components/Field";
+import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
 import {
+  AkunLawan,
   MatchedPair,
+  OrganisasiOption,
   RunDetail,
   StatementLine,
   SuggestionCandidate,
   SystemRow,
-  addStatementLine,
+  TANDA_SETORAN_TUNAI,
   applyMatches,
+  batalkanPenyesuaian,
+  batalkanSetoranTunai,
   completeRun,
   deleteStatementLine,
   getRun,
   getSuggestions,
-  importStatementCsv,
+  importStatementFile,
+  isTanda,
   matchLine,
+  tandaiPenyesuaian,
+  tandaiSetoranTunai,
+  unmatchLine,
 } from "@/lib/reconciliation";
 import { useAuth } from "@/lib/useAuth";
 import { dialog } from "@/components/Dialog";
@@ -31,13 +40,14 @@ import { dialog } from "@/components/Dialog";
 const fmtRp = (n: string | number | null | undefined) =>
   "Rp " + Math.round(num(n)).toLocaleString("id-ID");
 const fmtTgl = (iso: string) => fmtTanggal(iso);
-const today = () => new Date().toLocaleDateString("en-CA");
 
-/** Arah mutasi baris koran — konvensi buku vihara: debit = masuk, kredit = keluar
- *  (API menyimpan direction "masuk" pada kolom debit). */
-const lineDirection = (l: StatementLine): "masuk" | "keluar" =>
-  num(l.debit) > 0 ? "masuk" : "keluar";
+type Arah = "masuk" | "keluar";
+
+/** Arah mutasi baris koran — konvensi penyimpanan: debit = masuk, kredit = keluar. */
+const lineDirection = (l: StatementLine): Arah => (num(l.debit) > 0 ? "masuk" : "keluar");
 const lineAmount = (l: StatementLine): number => num(l.debit) || num(l.credit);
+
+const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /** Chip keyakinan saran match — API kirim "high"/"medium"/"low" (atau skor angka). */
 function confidenceLabel(c: string | number): string {
@@ -47,21 +57,40 @@ function confidenceLabel(c: string | number): string {
   return map[String(c).toLowerCase()] ?? String(c);
 }
 
-function AmountText({ direction, amount }: { direction: "masuk" | "keluar"; amount: string | number }) {
+const TIPE_AKUN: Record<string, string> = {
+  asset: "Aset",
+  liability: "Kewajiban",
+  equity: "Aset neto",
+  revenue: "Pendapatan",
+  expense: "Beban",
+};
+
+function AmountText({ direction, amount }: { direction: Arah; amount: string | number }) {
   return (
     <span
-      className={`flex-shrink-0 text-[12px] font-semibold tabular-nums ${ direction === "masuk" ? "text-km-green" : "text-km-red" }`}
+      className={`flex-shrink-0 text-[12px] font-semibold tabular-nums ${direction === "masuk" ? "text-km-green" : "text-km-red"}`}
     >
       {fmtRp(amount)}
     </span>
   );
 }
 
+/** Konteks bersama untuk baris-baris di dalam tab. */
+type Ctx = {
+  runId: number;
+  detail: RunDetail;
+  canImport: boolean;
+  canMatch: boolean;
+  reload: () => void;
+  toast: (msg: string) => void;
+  error: (msg: string | null) => void;
+};
+
 export default function RekonsiliasiRunPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const { can } = useAuth();
-  // Permission granular RBAC: import (input koran), match, finalize.
+  // Permission granular RBAC: import (unggah koran), match, finalize.
   const canImport = can("reconcile.import");
   const canMatch = can("reconcile.match");
   const canFinalize = can("reconcile.finalize");
@@ -70,6 +99,7 @@ export default function RekonsiliasiRunPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<Arah>("masuk");
 
   const reload = useCallback(() => {
     getRun(id)
@@ -77,7 +107,7 @@ export default function RekonsiliasiRunPage() {
         setDetail(d);
         setError(null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat run"))
+      .catch((e) => setError(errMsg(e, "Gagal memuat run")))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -101,30 +131,22 @@ export default function RekonsiliasiRunPage() {
     );
   }
 
-  const { run, preview, totals } = detail;
+  const { run, preview } = detail;
   const completed = run.status === "completed";
-  const canAddLines = canImport && !completed;
-  const canDoMatch = canMatch && !completed;
+  const ctx: Ctx = {
+    runId: id,
+    detail,
+    canImport: canImport && !completed,
+    canMatch: canMatch && !completed,
+    reload,
+    toast: setToast,
+    error: setError,
+  };
 
-  // Pasangan match TERSIMPAN (setelah apply-matches / match manual) tidak lagi
-  // muncul di preview.matched — susun dari statement_lines + system_rows.
-  const previewLineIds = new Set(preview.matched.map((m) => m.line.id));
-  const persistedPairs: MatchedPair[] = detail.statement_lines
-    .filter((l) => l.matched_type != null && l.matched_id != null && !previewLineIds.has(l.id))
-    .flatMap((l) => {
-      const sys = detail.system_rows.find(
-        (s) =>
-          (s.matched_line_id === l.id) ||
-          (s.type === l.matched_type && s.id === l.matched_id),
-      );
-      if (!sys) return [];
-      const diff = Math.abs(num(sys.amount) - lineAmount(l));
-      return [{ system: sys, line: l, diff, status: diff < 1 ? "cocok" : "selisih" } as MatchedPair];
-    });
-  const allMatched: MatchedPair[] = [...persistedPairs, ...preview.matched];
-
-  const nCocok = allMatched.filter((m) => m.status === "cocok").length;
-  const nSelisih = allMatched.filter((m) => m.status === "selisih").length;
+  // Jumlah yang masih perlu diurus per arah, untuk lencana di tab.
+  const sisa = (arah: Arah) =>
+    preview.only_system.filter((s) => s.direction === arah).length +
+    preview.only_koran.filter((l) => lineDirection(l) === arah).length;
 
   return (
     <AppShell
@@ -145,112 +167,48 @@ export default function RekonsiliasiRunPage() {
       )}
 
       <div className="space-y-3.5">
-        {/* ── Band total ── */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metric label="Sistem Masuk" value={fmtRp(totals.sistem_masuk)} tone="green" />
-          <Metric label="Sistem Keluar" value={fmtRp(totals.sistem_keluar)} tone="red" />
-          <Metric label="Koran Masuk" value={fmtRp(totals.koran_masuk)} tone="green" />
-          <Metric label="Koran Keluar" value={fmtRp(totals.koran_keluar)} tone="red" />
-        </div>
-
-        {/* ── Tambah item koran + import CSV ── */}
-        {canAddLines && (
-          <AddLineBox
+        {ctx.canImport && (
+          <UploadBox
             runId={id}
-            onAdded={() => { reload(); setToast("Item rekening koran ditambahkan"); }}
+            jumlahBaris={detail.statement_lines.length}
             onImported={(msg) => { reload(); setToast(msg); }}
             onError={setError}
           />
         )}
 
-        {/* ── Hasil pencocokan otomatis ── */}
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-km-border px-4 py-3">
-            <p className="text-[12px] font-medium text-km-ink-soft">
-              Hasil Pencocokan Otomatis (jumlah + tanggal terdekat · kode group KM)
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <SummaryTag bg="var(--km-green-soft)" color="var(--km-green)">{nCocok} Cocok</SummaryTag>
-              <SummaryTag bg="var(--km-amber-soft)" color="var(--km-amber-ink)">{nSelisih} Selisih</SummaryTag>
-              <SummaryTag bg="#FCEBEB" color="var(--km-red)">{preview.only_system.length} Hanya Aplikasi</SummaryTag>
-              <SummaryTag bg="#FCEBEB" color="var(--km-red)">{preview.only_koran.length} Hanya Koran</SummaryTag>
-              {canDoMatch && preview.matched.length > 0 && (
-                <ApplyButton runId={id} onDone={(n) => { reload(); setToast(`${n} pasangan match diterapkan`); }} onError={setError} />
-              )}
-            </div>
+          <div role="tablist" className="flex gap-1 border-b border-km-border px-2">
+            {(["masuk", "keluar"] as const).map((arah) => {
+              const n = sisa(arah);
+              return (
+                <button
+                  key={arah}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === arah}
+                  onClick={() => setTab(arah)}
+                  className={`-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-[12.5px] transition ${
+                    tab === arah
+                      ? "border-km-accent font-semibold text-km-accent"
+                      : "border-transparent text-km-ink-muted hover:text-km-ink"
+                  }`}
+                >
+                  {arah === "masuk" ? "Uang Masuk" : "Uang Keluar"}
+                  <span
+                    className={`rounded-full px-1.5 py-px text-[10px] font-semibold ${
+                      n > 0 ? "bg-km-amber-soft text-km-amber-ink" : "bg-km-green-soft text-km-green"
+                    }`}
+                    title={n > 0 ? `${n} item belum cocok` : "Semua sudah cocok"}
+                  >
+                    {n > 0 ? n : "✓"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-
-          {/* 2 kolom matched */}
-          <div className="grid grid-cols-2">
-            <div className="border-r border-km-border bg-km-blue-soft px-3 py-2 text-[11px] font-semibold text-km-blue">
-              📱 Data di Aplikasi
-            </div>
-            <div className="bg-km-green-soft px-3 py-2 text-[11px] font-semibold text-km-green">
-              🏦 Data Rekening Koran
-            </div>
-          </div>
-          <div data-testid="matched-body" className="max-h-[280px] overflow-y-auto">
-            {allMatched.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[12px] text-km-ink-muted">Belum ada item yang cocok</p>
-            ) : (
-              allMatched.map((m, i) => <MatchedRow key={`${m.line.id}-${i}`} pair={m} />)
-            )}
-          </div>
+          <TabArah key={tab} arah={tab} ctx={ctx} />
         </Card>
 
-        {/* ── 2 kotak unmatched ── */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <Card className="border-[#F4A9A8]">
-            <div className="px-3 py-2 text-[11px] font-semibold text-km-red" style={{ background: "#FCEBEB" }}>
-              ⚠ Ada di Aplikasi, Tidak di Rekening Koran
-            </div>
-            <div className="max-h-[240px] overflow-y-auto">
-              {preview.only_system.length === 0 ? (
-                <p className="px-4 py-5 text-center text-[11px] text-km-ink-muted">
-                  Tidak ada — semua transaksi aplikasi sudah cocok ✓
-                </p>
-              ) : (
-                preview.only_system.map((s) => (
-                  <div key={`${s.type}-${s.id}`} className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] text-km-ink-soft">{s.name}</p>
-                      <p className="text-[10px] text-km-ink-muted">{fmtTgl(s.date)}</p>
-                    </div>
-                    <AmountText direction={s.direction} amount={s.amount} />
-                  </div>
-                ))
-              )}
-            </div>
-          </Card>
-
-          <Card className="border-[#F4A9A8]">
-            <div className="px-3 py-2 text-[11px] font-semibold text-km-red" style={{ background: "#FCEBEB" }}>
-              ⚠ Ada di Rekening Koran, Tidak di Aplikasi
-            </div>
-            <div data-testid="only-koran" className="max-h-[240px] overflow-y-auto">
-              {preview.only_koran.length === 0 ? (
-                <p className="px-4 py-5 text-center text-[11px] text-km-ink-muted">
-                  Tidak ada — semua item koran sudah cocok ✓
-                </p>
-              ) : (
-                preview.only_koran.map((l) => (
-                  <UnmatchedKoranRow
-                    key={l.id}
-                    runId={id}
-                    line={l}
-                    canDelete={canAddLines}
-                    canMatch={canDoMatch}
-                    onChanged={() => { reload(); }}
-                    onToast={setToast}
-                    onError={setError}
-                  />
-                ))
-              )}
-            </div>
-          </Card>
-        </div>
-
-        {/* ── Footer: info + selesaikan ── */}
         <CompleteBar
           run={run}
           editable={canFinalize && !completed}
@@ -263,17 +221,251 @@ export default function RekonsiliasiRunPage() {
 }
 
 // ============================================================================
-// Metric band
+// Unggah file rekening koran
 // ============================================================================
 
-function Metric({ label, value, tone }: { label: string; value: string; tone: "green" | "red" }) {
+function UploadBox({
+  runId,
+  jumlahBaris,
+  onImported,
+  onError,
+}: {
+  runId: number;
+  jumlahBaris: number;
+  onImported: (msg: string) => void;
+  onError: (msg: string | null) => void;
+}) {
+  const [drag, setDrag] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  async function upload(file: File) {
+    setImporting(true);
+    onError(null);
+    try {
+      const r = await importStatementFile(runId, file);
+      const bagian = [`${r.imported} baris baru masuk`];
+      if (r.skipped_duplicates) bagian.push(`${r.skipped_duplicates} sudah ada (dilewati)`);
+      if (r.skipped_out_of_period) bagian.push(`${r.skipped_out_of_period} di luar periode`);
+      onImported(bagian.join(" · "));
+    } catch (err) {
+      onError(errMsg(err, "Gagal mengunggah file rekening koran"));
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function handleFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void upload(file);
+  }
+
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDrag(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && !importing) void upload(file);
+  }
+
+  const pilih = () => {
+    if (!importing) fileRef.current?.click();
+  };
+
   return (
-    <Card className="px-3.5 py-2.5">
-      <p className="text-[10px] uppercase tracking-wider text-km-ink-muted">{label}</p>
-      <p className={`mt-0.5 text-[16px] font-semibold tabular-nums ${tone === "green" ? "text-km-green" : "text-km-red"}`}>
-        {value}
+    <div
+      role="button"
+      tabIndex={0}
+      data-testid="upload-koran"
+      aria-label="Unggah file rekening koran"
+      onClick={pilih}
+      onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          pilih();
+        }
+      }}
+      onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+      onDragLeave={() => setDrag(false)}
+      onDrop={handleDrop}
+      className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-5 text-center transition ${
+        drag ? "border-km-accent bg-km-blue-soft" : "border-km-border-strong bg-km-panel hover:border-km-accent hover:bg-km-panel-soft"
+      } ${importing ? "cursor-wait opacity-70" : ""}`}
+    >
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        className="hidden"
+        onChange={handleFile}
+        aria-label="File rekening koran"
+      />
+      <p className="text-[22px] leading-none">📄</p>
+      <p className="mt-1.5 text-[13px] font-semibold text-km-ink">
+        {importing ? "Mengunggah…" : jumlahBaris > 0 ? "Unggah lagi file rekening koran" : "Unggah file rekening koran"}
       </p>
-    </Card>
+      <p className="mt-0.5 text-[11px] text-km-ink-muted">
+        Tarik file ke sini atau klik untuk memilih · CSV atau Excel (.xlsx) dari BCA, Mandiri, atau format umum · format dikenali otomatis
+      </p>
+      {jumlahBaris > 0 && (
+        <p className="mt-1.5 text-[11px] text-km-ink-soft">
+          {jumlahBaris} baris koran sudah masuk. Ada mutasi yang ketinggalan? Unggah ulang file yang lebih lengkap — baris yang sudah ada otomatis dilewati.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// Isi satu tab (uang masuk / uang keluar)
+// ============================================================================
+
+function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
+  const { detail } = ctx;
+  const { preview, totals } = detail;
+
+  // Pasangan TERSIMPAN tidak lagi muncul di preview.matched — susun dari
+  // statement_lines + system_rows. Baris yang dokumennya sudah tidak ada
+  // (mis. dibatalkan setelah dicocokkan) tetap ditampilkan supaya bisa dilepas.
+  const previewLineIds = new Set(preview.matched.map((m) => m.line.id));
+  const persisted: MatchedPair[] = [];
+  const yatim: StatementLine[] = [];
+  for (const l of detail.statement_lines) {
+    if (l.matched_type == null || isTanda(l) || previewLineIds.has(l.id) || lineDirection(l) !== arah) continue;
+    const sys = detail.system_rows.find(
+      (s) => s.matched_line_id === l.id || (s.type === l.matched_type && s.id === l.matched_id),
+    );
+    if (!sys) {
+      yatim.push(l);
+      continue;
+    }
+    const diff = Math.abs(num(sys.amount) - lineAmount(l));
+    persisted.push({ system: sys, line: l, diff, status: diff < 1 ? "cocok" : "selisih" });
+  }
+  const saran = preview.matched.filter((m) => lineDirection(m.line) === arah);
+  const cocok = [...persisted, ...saran];
+  const ditandai = detail.statement_lines.filter((l) => isTanda(l) && lineDirection(l) === arah);
+  const hanyaSistem = preview.only_system.filter((s) => s.direction === arah);
+  const hanyaKoran = preview.only_koran.filter((l) => lineDirection(l) === arah);
+
+  const nCocok = cocok.filter((m) => m.status === "cocok").length;
+  const nSelisih = cocok.filter((m) => m.status === "selisih").length;
+  const sistem = arah === "masuk" ? totals.sistem_masuk : totals.sistem_keluar;
+  const koran = arah === "masuk" ? totals.koran_masuk : totals.koran_keluar;
+  const belum = hanyaSistem.length + hanyaKoran.length;
+
+  return (
+    <div className="space-y-3.5 p-3.5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Metric label="Tercatat di aplikasi" value={fmtRp(sistem)} tone={arah === "masuk" ? "green" : "red"} />
+        <Metric label="Di rekening koran" value={fmtRp(koran)} tone={arah === "masuk" ? "green" : "red"} />
+        <Metric
+          label="Belum cocok"
+          value={belum === 0 ? "Semua cocok ✓" : `${belum} item`}
+          tone={belum === 0 ? "green" : "amber"}
+        />
+      </div>
+
+      {/* ── Sudah cocok ── */}
+      <div className="overflow-hidden rounded-lg border border-km-border">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-km-border bg-km-panel-soft px-3 py-2">
+          <p className="text-[12px] font-medium text-km-ink-soft">Sudah cocok</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <SummaryTag bg="var(--km-green-soft)" color="var(--km-green)">{nCocok} Cocok</SummaryTag>
+            {nSelisih > 0 && (
+              <SummaryTag bg="var(--km-amber-soft)" color="var(--km-amber-ink)">{nSelisih} Selisih</SummaryTag>
+            )}
+            {ctx.canMatch && saran.length > 0 && (
+              <ApplyButton
+                runId={ctx.runId}
+                onDone={(n) => { ctx.reload(); ctx.toast(`${n} pasangan match diterapkan`); }}
+                onError={ctx.error}
+              />
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-2">
+          <div className="border-r border-km-border bg-km-blue-soft px-3 py-1.5 text-[11px] font-semibold text-km-blue">
+            📱 Data di Aplikasi
+          </div>
+          <div className="bg-km-green-soft px-3 py-1.5 text-[11px] font-semibold text-km-green">
+            🏦 Data Rekening Koran
+          </div>
+        </div>
+        <div data-testid="matched-body" className="max-h-[320px] overflow-y-auto">
+          {cocok.length === 0 ? (
+            <p className="px-4 py-6 text-center text-[12px] text-km-ink-muted">Belum ada item yang cocok</p>
+          ) : (
+            cocok.map((m, i) => <MatchedRow key={`${m.line.id}-${i}`} pair={m} ctx={ctx} />)
+          )}
+        </div>
+      </div>
+
+      {/* ── Ditandai tanpa dokumen ── */}
+      {(ditandai.length > 0 || yatim.length > 0) && (
+        <div className="overflow-hidden rounded-lg border border-km-border">
+          <div className="border-b border-km-border bg-km-panel-soft px-3 py-2">
+            <p className="text-[12px] font-medium text-km-ink-soft">Ditandai tanpa dokumen di aplikasi</p>
+            <p className="text-[10.5px] text-km-ink-muted">
+              {detail.run.status === "completed"
+                ? "Jurnalnya sudah dibuat saat rekonsiliasi diselesaikan."
+                : "Jurnalnya dibuat saat rekonsiliasi diselesaikan. Sebelum itu penandaan masih bisa dibatalkan."}
+            </p>
+          </div>
+          <div data-testid="ditandai-body">
+            {ditandai.map((l) => <TandaRow key={l.id} line={l} ctx={ctx} />)}
+            {yatim.map((l) => <YatimRow key={l.id} line={l} ctx={ctx} />)}
+          </div>
+        </div>
+      )}
+
+      {/* ── Belum cocok ── */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-lg border border-[#F4A9A8]">
+          <div className="px-3 py-2 text-[11px] font-semibold text-km-red" style={{ background: "#FCEBEB" }}>
+            ⚠ Ada di aplikasi, belum ada di rekening koran
+          </div>
+          <div className="max-h-[300px] overflow-y-auto">
+            {hanyaSistem.length === 0 ? (
+              <p className="px-4 py-5 text-center text-[11px] text-km-ink-muted">Tidak ada — semua transaksi aplikasi sudah cocok ✓</p>
+            ) : (
+              hanyaSistem.map((s) => (
+                <div key={`${s.type}-${s.id}`} className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] text-km-ink-soft">{s.name}</p>
+                    <p className="text-[10px] text-km-ink-muted">{fmtTgl(s.date)}<Terbawa row={s} /></p>
+                  </div>
+                  <AmountText direction={s.direction} amount={s.amount} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-lg border border-[#F4A9A8]">
+          <div className="px-3 py-2 text-[11px] font-semibold text-km-red" style={{ background: "#FCEBEB" }}>
+            ⚠ Ada di rekening koran, belum ada di aplikasi
+          </div>
+          <div data-testid="only-koran" className="max-h-[300px] overflow-y-auto">
+            {hanyaKoran.length === 0 ? (
+              <p className="px-4 py-5 text-center text-[11px] text-km-ink-muted">Tidak ada — semua item koran sudah cocok ✓</p>
+            ) : (
+              hanyaKoran.map((l) => <UnmatchedKoranRow key={l.id} line={l} ctx={ctx} />)
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Metric({ label, value, tone }: { label: string; value: string; tone: "green" | "red" | "amber" }) {
+  const warna = tone === "green" ? "text-km-green" : tone === "red" ? "text-km-red" : "text-km-amber-ink";
+  return (
+    <div className="rounded-lg border border-km-border px-3.5 py-2.5">
+      <p className="text-[10px] uppercase tracking-wider text-km-ink-muted">{label}</p>
+      <p className={`mt-0.5 text-[16px] font-semibold tabular-nums ${warna}`}>{value}</p>
+    </div>
   );
 }
 
@@ -285,119 +477,63 @@ function SummaryTag({ bg, color, children }: { bg: string; color: string; childr
   );
 }
 
-// ============================================================================
-// Tambah item rekening koran + import CSV
-// ============================================================================
-
-function AddLineBox({
-  runId,
-  onAdded,
-  onImported,
-  onError,
-}: {
-  runId: number;
-  onAdded: () => void;
-  onImported: (msg: string) => void;
-  onError: (msg: string | null) => void;
-}) {
-  const [date, setDate] = useState(today());
-  const [description, setDescription] = useState("");
-  const [direction, setDirection] = useState<"masuk" | "keluar">("masuk");
-  const [amount, setAmount] = useState(0);
-  const [pending, setPending] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  async function handleAdd(e: FormEvent) {
-    e.preventDefault();
-    if (!date || !description.trim() || !amount) {
-      onError("Tanggal, keterangan, dan jumlah wajib diisi");
-      return;
-    }
-    setPending(true);
-    onError(null);
-    try {
-      await addStatementLine(runId, { date, description: description.trim(), direction, amount });
-      setDescription("");
-      setAmount(0);
-      onAdded();
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal menambah item koran");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setImporting(true);
-    onError(null);
-    try {
-      const r = await importStatementCsv(runId, file);
-      onImported(
-        `${r.imported} baris diimpor · ${r.skipped_duplicates} duplikat dilewati · ${r.skipped_out_of_period} di luar periode`,
-      );
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal import CSV");
-    } finally {
-      setImporting(false);
-    }
-  }
-
+/** Penanda dokumen bulan lalu yang belum tercocokkan, terbawa ke run ini. */
+function Terbawa({ row }: { row: SystemRow }) {
+  if (!row.carried) return null;
   return (
-    <div className="rounded-lg border border-km-border bg-km-bg px-3.5 py-3">
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-[11px] font-semibold text-km-ink-soft">+ Tambah Item Rekening Koran</p>
-        <div>
-          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} aria-label="File CSV rekening koran" />
-          <Button size="sm" variant="ghost" disabled={importing} onClick={() => fileRef.current?.click()}>
-            {importing ? "Mengimpor…" : "⇪ Import CSV"}
-          </Button>
-        </div>
-      </div>
-      <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-[130px] flex-1 flex-col gap-1">
-          <span className="text-[10px] font-medium text-km-ink-soft">Tanggal</span>
-          <TanggalInput value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <label className="flex min-w-[160px] flex-[2] flex-col gap-1">
-          <span className="text-[10px] font-medium text-km-ink-soft">Keterangan</span>
-          <Input value={description} placeholder="Keterangan mutasi" onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <label className="flex min-w-[110px] flex-1 flex-col gap-1">
-          <span className="text-[10px] font-medium text-km-ink-soft">Tipe</span>
-          <Select value={direction} onChange={(e) => setDirection(e.target.value as "masuk" | "keluar")}>
-            <option value="masuk">Kredit (masuk)</option>
-            <option value="keluar">Debit (keluar)</option>
-          </Select>
-        </label>
-        <label className="flex min-w-[120px] flex-1 flex-col gap-1">
-          <span className="text-[10px] font-medium text-km-ink-soft">Jumlah (Rp)</span>
-          <MoneyInput value={amount} onChange={setAmount} />
-        </label>
-        <Button type="submit" variant="primary" disabled={pending} className="h-[34px] text-[11px]">
-          {pending ? "…" : "+ Tambah"}
-        </Button>
-      </form>
-    </div>
+    <span
+      className="ml-1.5 rounded bg-km-amber-soft px-1 py-px text-[9px] font-semibold text-km-amber-ink"
+      title="Transaksi periode sebelumnya yang belum ditemukan di rekening koran"
+    >
+      bulan lalu
+    </span>
+  );
+}
+
+/** Tombol kecil untuk melepas pasangan / membatalkan penanda. */
+function LepasButton({ label, title, onClick, busy }: { label: string; title: string; onClick: () => void; busy: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onClick}
+      title={title}
+      className="rounded px-1.5 py-0.5 text-[10px] font-medium text-km-ink-muted hover:bg-km-panel-soft hover:text-km-red disabled:opacity-60"
+    >
+      {busy ? "…" : label}
+    </button>
   );
 }
 
 // ============================================================================
-// Matched pair row (2 kolom sejajar)
+// Pasangan cocok (2 kolom sejajar)
 // ============================================================================
 
-function MatchedRow({ pair }: { pair: MatchedPair }) {
+function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
   const { system, line, diff, status } = pair;
   const persisted = line.matched_type != null;
+  const [busy, setBusy] = useState(false);
+
+  async function lepas() {
+    setBusy(true);
+    ctx.error(null);
+    try {
+      await unmatchLine(ctx.runId, line.id);
+      ctx.toast("Pasangan dilepas");
+      ctx.reload();
+    } catch (err) {
+      ctx.error(errMsg(err, "Gagal melepas pasangan"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="grid grid-cols-2 border-b border-km-border last:border-b-0">
       <div className="flex items-center justify-between gap-2 border-r border-km-border px-3 py-2">
         <div className="min-w-0">
           <p className="truncate text-[11px] text-km-ink-soft">{system.name}</p>
-          <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}</p>
+          <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}<Terbawa row={system} /></p>
         </div>
         <AmountText direction={system.direction} amount={system.amount} />
       </div>
@@ -412,8 +548,15 @@ function MatchedRow({ pair }: { pair: MatchedPair }) {
               Δ {fmtRp(diff)}
             </span>
           )}
-          {persisted && <span className="text-[10px] font-medium text-km-green">✓ tersimpan</span>}
+          {persisted ? (
+            <span className="text-[10px] font-medium text-km-green">✓ tersimpan</span>
+          ) : (
+            <span className="text-[10px] font-medium text-km-blue" title="Saran otomatis — simpan dengan Terapkan Semua Match">saran</span>
+          )}
           <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
+          {persisted && ctx.canMatch && (
+            <LepasButton label="Lepas" title="Lepas pasangan ini" busy={busy} onClick={lepas} />
+          )}
         </div>
       </div>
     </div>
@@ -421,32 +564,105 @@ function MatchedRow({ pair }: { pair: MatchedPair }) {
 }
 
 // ============================================================================
-// Unmatched koran row — hapus manual + saran match
+// Baris bertanda setoran tunai / penyesuaian
 // ============================================================================
 
-function UnmatchedKoranRow({
-  runId,
-  line,
-  canDelete,
-  canMatch,
-  onChanged,
-  onToast,
-  onError,
-}: {
-  runId: number;
-  line: StatementLine;
-  canDelete: boolean;
-  canMatch: boolean;
-  onChanged: () => void;
-  onToast: (msg: string) => void;
-  onError: (msg: string | null) => void;
-}) {
+function TandaRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
+  const [busy, setBusy] = useState(false);
+  const organisasi = ctx.detail.organisasi ?? [];
+  const akun = ctx.detail.akun_lawan ?? [];
+  const setoran = line.matched_type === TANDA_SETORAN_TUNAI;
+  const viharaId = setoran ? line.setoran_vihara_id : line.penyesuaian_vihara_id;
+  const org = organisasi.find((o) => o.id === viharaId);
+  const akunNama = akun.find((a) => a.code === line.penyesuaian_account_code)?.name;
+
+  async function batal() {
+    setBusy(true);
+    ctx.error(null);
+    try {
+      if (setoran) await batalkanSetoranTunai(ctx.runId, line.id);
+      else await batalkanPenyesuaian(ctx.runId, line.id);
+      ctx.toast("Penandaan dibatalkan");
+      ctx.reload();
+    } catch (err) {
+      ctx.error(errMsg(err, "Gagal membatalkan penandaan"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
+      <div className="min-w-0">
+        <p className="truncate text-[11px] text-km-ink-soft">{line.description}</p>
+        <p className="text-[10px] text-km-ink-muted">
+          {fmtTgl(line.date)} ·{" "}
+          <span className="font-medium text-km-ink-soft">
+            {setoran
+              ? "Setoran kas tunai"
+              : `Jurnal penyesuaian · ${line.penyesuaian_account_code ?? ""}${akunNama ? ` ${akunNama}` : ""}`}
+          </span>
+          {org ? ` · ${org.name}` : ""}
+        </p>
+      </div>
+      <div className="flex flex-shrink-0 items-center gap-1.5">
+        {line.journal_entry_id ? (
+          <span className="text-[10px] font-medium text-km-green">✓ dijurnal</span>
+        ) : (
+          <span className="text-[10px] font-medium text-km-ink-muted">jurnal saat selesai</span>
+        )}
+        <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
+        {ctx.canMatch && !line.journal_entry_id && (
+          <LepasButton label="Batal" title="Batalkan penandaan" busy={busy} onClick={batal} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Baris koran yang dicocokkan ke dokumen yang kini tidak ada lagi. */
+function YatimRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
+  const [busy, setBusy] = useState(false);
+  async function lepas() {
+    setBusy(true);
+    ctx.error(null);
+    try {
+      await unmatchLine(ctx.runId, line.id);
+      ctx.toast("Pasangan dilepas");
+      ctx.reload();
+    } catch (err) {
+      ctx.error(errMsg(err, "Gagal melepas pasangan"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
+      <div className="min-w-0">
+        <p className="truncate text-[11px] text-km-ink-soft">{line.description}</p>
+        <p className="text-[10px] text-km-red">{fmtTgl(line.date)} · dokumen pasangannya sudah tidak ada</p>
+      </div>
+      <div className="flex flex-shrink-0 items-center gap-1.5">
+        <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
+        {ctx.canMatch && <LepasButton label="Lepas" title="Lepas pasangan ini" busy={busy} onClick={lepas} />}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Baris koran yang belum cocok — saran, setoran tunai, + jurnal, hapus
+// ============================================================================
+
+function UnmatchedKoranRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestionCandidate[] | null>(null);
   const [loadingSug, setLoadingSug] = useState(false);
+  const [modal, setModal] = useState<"setoran" | "penyesuaian" | null>(null);
+  const masuk = lineDirection(line) === "masuk";
+  const adaOrganisasi = (ctx.detail.organisasi ?? []).length > 0;
 
   async function handleDelete() {
-    // Dulu langsung terhapus tanpa konfirmasi (temuan saat uji FV-70).
     const ya = await dialog.confirm({
       title: "Hapus item rekening koran",
       message: "Item ini dihapus dari rekonsiliasi dan tidak bisa dikembalikan.",
@@ -455,13 +671,13 @@ function UnmatchedKoranRow({
     });
     if (!ya) return;
     setBusy(true);
-    onError(null);
+    ctx.error(null);
     try {
-      await deleteStatementLine(runId, line.id);
-      onToast("Item rekening koran dihapus");
-      onChanged();
+      await deleteStatementLine(ctx.runId, line.id);
+      ctx.toast("Item rekening koran dihapus");
+      ctx.reload();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal menghapus item");
+      ctx.error(errMsg(err, "Gagal menghapus item"));
     } finally {
       setBusy(false);
     }
@@ -473,12 +689,12 @@ function UnmatchedKoranRow({
       return;
     }
     setLoadingSug(true);
-    onError(null);
+    ctx.error(null);
     try {
-      const r = await getSuggestions(runId, line.id);
+      const r = await getSuggestions(ctx.runId, line.id);
       setSuggestions(r.candidates.slice(0, 3));
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal memuat saran");
+      ctx.error(errMsg(err, "Gagal memuat saran"));
     } finally {
       setLoadingSug(false);
     }
@@ -486,13 +702,13 @@ function UnmatchedKoranRow({
 
   async function pickCandidate(c: SuggestionCandidate) {
     setBusy(true);
-    onError(null);
+    ctx.error(null);
     try {
-      await matchLine(runId, { line_id: line.id, matched_type: c.system.type, matched_id: c.system.id });
-      onToast("Item koran berhasil di-match manual");
-      onChanged();
+      await matchLine(ctx.runId, { line_id: line.id, matched_type: c.system.type, matched_id: c.system.id });
+      ctx.toast("Item koran berhasil di-match manual");
+      ctx.reload();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal match manual");
+      ctx.error(errMsg(err, "Gagal match manual"));
     } finally {
       setBusy(false);
     }
@@ -500,40 +716,54 @@ function UnmatchedKoranRow({
 
   return (
     <div className="border-b border-km-border last:border-b-0">
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] text-km-ink-soft">{line.description}</p>
-          <p className="text-[10px] text-km-ink-muted">{fmtTgl(line.date)}</p>
-        </div>
-        <div className="flex flex-shrink-0 items-center gap-1.5">
+      <div className="px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] text-km-ink-soft" title={line.description}>{line.description}</p>
+            <p className="text-[10px] text-km-ink-muted">{fmtTgl(line.date)}</p>
+          </div>
           <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
-          {(canDelete || canMatch) && (
-            <>
-              {canMatch && (
-                <Button size="sm" variant="ghost" disabled={loadingSug || busy} onClick={loadSuggestions}>
+        </div>
+        {(ctx.canMatch || (ctx.canImport && line.source === "manual")) && (
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
+            {ctx.canMatch && (
+              <>
+                <Button size="sm" disabled={loadingSug || busy} onClick={loadSuggestions}>
                   {loadingSug ? "…" : "Saran"}
                 </Button>
-              )}
-              {canDelete && line.source === "manual" && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={handleDelete}
-                  title="Hapus item"
-                  aria-label={`Hapus item ${line.description}`}
-                  className="rounded px-1 text-[13px] text-km-ink-muted hover:text-km-red"
-                >
-                  ✕
-                </button>
-              )}
-            </>
-          )}
-        </div>
+                {masuk && adaOrganisasi && (
+                  <Button size="sm" disabled={busy} onClick={() => setModal("setoran")} title="Uang masuk ini setoran dari kas tunai organisasi">
+                    Setoran tunai
+                  </Button>
+                )}
+                {adaOrganisasi && (
+                  <Button size="sm" disabled={busy} onClick={() => setModal("penyesuaian")} title="Biaya admin, bunga, atau mutasi lain tanpa dokumen di aplikasi">
+                    + Jurnal
+                  </Button>
+                )}
+              </>
+            )}
+            {ctx.canImport && line.source === "manual" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleDelete}
+                title="Hapus item"
+                aria-label={`Hapus item ${line.description}`}
+                className="rounded px-1 text-[13px] text-km-ink-muted hover:text-km-red"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {suggestions && (
         <div className="space-y-1 border-t border-dashed border-km-border bg-km-panel-soft px-3 py-2">
           {suggestions.length === 0 ? (
-            <p className="text-[10.5px] text-km-ink-muted">Tidak ada kandidat yang cocok.</p>
+            <p className="text-[10.5px] text-km-ink-muted">
+              Tidak ada kandidat yang cocok. Kalau memang tidak ada dokumennya di aplikasi (mis. biaya admin), pakai + Jurnal.
+            </p>
           ) : (
             suggestions.map((c, i) => (
               <button
@@ -546,7 +776,7 @@ function UnmatchedKoranRow({
                 <div className="min-w-0">
                   <p className="truncate text-[11px] text-km-ink">{c.system.name}</p>
                   <p className="text-[10px] text-km-ink-muted">
-                    {fmtTgl(c.system.date)} · {c.reasons.join(" · ")}
+                    {fmtTgl(c.system.date)}<Terbawa row={c.system} /> · {c.reasons.join(" · ")}
                   </p>
                 </div>
                 <div className="flex flex-shrink-0 items-center gap-1.5">
@@ -560,7 +790,157 @@ function UnmatchedKoranRow({
           )}
         </div>
       )}
+      {modal && (
+        <TandaModal
+          mode={modal}
+          line={line}
+          ctx={ctx}
+          onClose={() => setModal(null)}
+        />
+      )}
     </div>
+  );
+}
+
+// ============================================================================
+// Modal: tandai setoran tunai / jurnal penyesuaian
+// ============================================================================
+
+function TandaModal({
+  mode,
+  line,
+  ctx,
+  onClose,
+}: {
+  mode: "setoran" | "penyesuaian";
+  line: StatementLine;
+  ctx: Ctx;
+  onClose: () => void;
+}) {
+  const organisasi: OrganisasiOption[] = useMemo(() => ctx.detail.organisasi ?? [], [ctx.detail.organisasi]);
+  const akunLawan: AkunLawan[] = useMemo(() => ctx.detail.akun_lawan ?? [], [ctx.detail.akun_lawan]);
+  const masuk = lineDirection(line) === "masuk";
+  const run = ctx.detail.run;
+
+  const [viharaId, setViharaId] = useState<number | null>(organisasi.length === 1 ? organisasi[0].id : null);
+  const [akun, setAkun] = useState<string | null>(
+    !masuk && akunLawan.some((a) => a.code === "6200") ? "6200" : null,
+  );
+  const [pending, setPending] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  // Uang masuk: pendapatan dulu; uang keluar: beban dulu. Uang masuk dari
+  // kas tunai lewat Setoran tunai, bukan penyesuaian.
+  const kelompokAkun = useMemo(() => {
+    const urutan = masuk
+      ? ["revenue", "liability", "asset", "equity", "expense"]
+      : ["expense", "asset", "liability", "equity", "revenue"];
+    const pakai = akunLawan.filter((a) => !(masuk && a.code === "1115"));
+    const lain = pakai.filter((a) => !urutan.includes(a.type));
+    return [
+      ...urutan.map((t) => ({ label: TIPE_AKUN[t] ?? t, akun: pakai.filter((a) => a.type === t) })),
+      { label: "Lainnya", akun: lain },
+    ].filter((k) => k.akun.length > 0);
+  }, [akunLawan, masuk]);
+
+  const akunTerpilih = akunLawan.find((a) => a.code === akun);
+  const akunBank = run.account_code ? `${run.account_code} ${run.bank_label}` : run.bank_label;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (viharaId == null) {
+      setErr("Pilih organisasinya.");
+      return;
+    }
+    if (mode === "penyesuaian" && !akun) {
+      setErr("Pilih akun lawannya.");
+      return;
+    }
+    setPending(true);
+    setErr(null);
+    try {
+      if (mode === "setoran") {
+        await tandaiSetoranTunai(ctx.runId, line.id, viharaId);
+        ctx.toast("Ditandai sebagai setoran kas tunai");
+      } else {
+        await tandaiPenyesuaian(ctx.runId, line.id, { vihara_id: viharaId, account_code: akun! });
+        ctx.toast("Ditandai untuk jurnal penyesuaian");
+      }
+      onClose();
+      ctx.reload();
+    } catch (error) {
+      setErr(errMsg(error, "Gagal menyimpan penandaan"));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal
+      title={mode === "setoran" ? "Tandai setoran kas tunai" : "Buat jurnal penyesuaian"}
+      onClose={onClose}
+      onSubmit={submit}
+      testId="tanda-modal"
+      footer={
+        <>
+          <Button type="button" onClick={onClose}>Batal</Button>
+          <Button type="submit" variant="primary" disabled={pending}>{pending ? "Menyimpan…" : "Simpan"}</Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div className="rounded-lg border border-km-border bg-km-panel-soft px-3 py-2">
+          <p className="truncate text-[12px] text-km-ink">{line.description}</p>
+          <div className="mt-0.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-km-ink-muted">{fmtTgl(line.date)} · {masuk ? "uang masuk" : "uang keluar"}</span>
+            <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
+          </div>
+        </div>
+
+        <Field label="Organisasi" hint={mode === "setoran" ? "Kas tunai organisasi yang disetor ke rekening." : "Organisasi yang menanggung / menerima mutasi ini."}>
+          <Select
+            value={viharaId ?? ""}
+            onChange={(e) => setViharaId(e.target.value ? Number(e.target.value) : null)}
+            aria-label="Organisasi"
+          >
+            <option value="">— Pilih organisasi —</option>
+            {organisasi.map((o) => (
+              <option key={o.id} value={o.id}>{o.code} · {o.name}</option>
+            ))}
+          </Select>
+        </Field>
+
+        {mode === "penyesuaian" && (
+          <Field label="Akun lawan" hint="Mis. 6200 Beban Bank untuk biaya admin. Akun rekening bank tidak bisa dipilih — pakai Transfer antar rekening.">
+            <Select value={akun ?? ""} onChange={(e) => setAkun(e.target.value || null)} aria-label="Akun lawan">
+              <option value="">— Pilih akun —</option>
+              {kelompokAkun.map((k) => (
+                <optgroup key={k.label} label={k.label}>
+                  {k.akun.map((a) => (
+                    <option key={a.code} value={a.code}>{a.code} · {a.name}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </Field>
+        )}
+
+        <div className="rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2 text-[11px] leading-relaxed text-km-blue-ink">
+          {mode === "setoran" ? (
+            <>Jurnal: <strong>Dr {akunBank}</strong> / <strong>Kr 1115 Kas Tunai</strong>.</>
+          ) : masuk ? (
+            <>Jurnal: <strong>Dr {akunBank}</strong> / <strong>Kr {akunTerpilih ? `${akunTerpilih.code} ${akunTerpilih.name}` : "akun lawan"}</strong>.</>
+          ) : (
+            <>Jurnal: <strong>Dr {akunTerpilih ? `${akunTerpilih.code} ${akunTerpilih.name}` : "akun lawan"}</strong> / <strong>Kr {akunBank}</strong>.</>
+          )}{" "}
+          Bertanggal sesuai rekening koran, dibuat saat rekonsiliasi diselesaikan. Sebelum itu penandaan masih bisa dibatalkan.
+        </div>
+
+        {err && (
+          <p className="rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink">{err}</p>
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -585,7 +965,7 @@ function ApplyButton({
       const r = await applyMatches(runId);
       onDone(r.applied);
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal menerapkan match");
+      onError(errMsg(err, "Gagal menerapkan match"));
     } finally {
       setPending(false);
     }
@@ -627,7 +1007,7 @@ function CompleteBar({
       await completeRun(run.id, closing ? { bank_closing_balance: closing } : {});
       onCompleted();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal menyelesaikan rekonsiliasi");
+      onError(errMsg(err, "Gagal menyelesaikan rekonsiliasi"));
     } finally {
       setPending(false);
     }
@@ -636,12 +1016,12 @@ function CompleteBar({
   return (
     <Card>
       <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2.5 text-[11px] leading-relaxed text-km-blue-ink lg:max-w-[520px]">
+        <div className="rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2.5 text-[11px] leading-relaxed text-km-blue-ink lg:max-w-[560px]">
           Pencocokan otomatis berdasarkan <strong>jumlah sama</strong> dan{" "}
-          <strong>tanggal terdekat (±3 hari)</strong>, tipe (Kredit/Debit) harus sesuai. Transfer
-          dari KalyanaMitta dicocokkan lewat <strong>kode group</strong> (mis. GRP-26120001) di berita
-          transfer dengan nominal yang sama persis. Jurnal settlement KM baru dibuat, dan donasinya baru
-          Settled, saat rekonsiliasi diselesaikan. Item rekening koran diinput manual atau via import CSV di atas.
+          <strong>tanggal terdekat (±3 hari)</strong>. Transfer dari KalyanaMitta dicocokkan lewat{" "}
+          <strong>kode group</strong> (mis. GRP-26120001) di berita transfer. Mutasi koran tanpa dokumen di
+          aplikasi ditandai <strong>Setoran tunai</strong> atau <strong>+ Jurnal</strong> (biaya admin, bunga).
+          Jurnal settlement KM, setoran tunai, dan penyesuaian dibuat saat rekonsiliasi diselesaikan.
         </div>
         <div className="flex flex-wrap items-end gap-2">
           {completed ? (
