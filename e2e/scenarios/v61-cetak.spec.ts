@@ -1,5 +1,5 @@
 /**
- * v61 — Laporan Penerimaan Dana (/cetak).
+ * v61 — Laporan Penerimaan & Pengeluaran (/cetak).
  * Yang diuji: form periode + Preview menampilkan laporan (I. PENERIMAAN DANA,
  * SALDO BERSIH); Export mengunduh Laporan_*.xlsx (2 sheet).
  */
@@ -10,7 +10,7 @@ async function openCetakVVG(page: Page) {
   await login(page, "admin");
   await page.goto("/cetak");
   await expect(
-    page.locator("header").getByText("Laporan Penerimaan Dana").first(),
+    page.locator("header").getByText("Laporan Penerimaan & Pengeluaran").first(),
   ).toBeVisible({ timeout: 15_000 });
   await pickViharaVVG(page);
   // Periode tahun berjalan penuh.

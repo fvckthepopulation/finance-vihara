@@ -1,8 +1,8 @@
 /**
- * v59 — FV-88 & FV-90: Laporan Penerimaan Dana = buku besar, dan rincian
+ * v59 — FV-88 & FV-90: Laporan Penerimaan & Pengeluaran = buku besar, dan rincian
  * Excel Konsolidasi hanya memuat transaksi terposting.
  *
- * FV-88: dulu Laporan Penerimaan Dana hanya membaca dokumen penerimaan &
+ * FV-88: dulu Laporan Penerimaan & Pengeluaran hanya membaca dokumen penerimaan &
  * pengeluaran, sehingga jurnal manual ke akun pendapatan/beban dan pemakaian
  * kas kecil hilang dari totalnya padahal Laporan Keuangan menghitungnya.
  * Mode `laporan=1` di /api/transactions menambahkan keduanya.

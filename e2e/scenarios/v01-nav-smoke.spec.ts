@@ -19,7 +19,7 @@ const PAGES: Array<{ path: string; title: string }> = [
   { path: "/rekonsiliasi", title: "Rekonsiliasi" },
   { path: "/laporan", title: "Laporan Keuangan" },
   { path: "/anggaran", title: "Anggaran" },
-  { path: "/cetak", title: "Laporan Penerimaan Dana" },
+  { path: "/cetak", title: "Laporan Penerimaan & Pengeluaran" },
   { path: "/konsolidasi", title: "Konsolidasi Yayasan" },
   { path: "/jurnal", title: "Jurnal & Buku Besar" },
   { path: "/admin/coa", title: "Master COA (Chart of Account)" },

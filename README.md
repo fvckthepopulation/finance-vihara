@@ -18,7 +18,7 @@ pada fase berikutnya.
 
 Sidebar links to a module mean "planned", not "live". Placeholders are wired
 so every nav link routes to a page (no 404s). Phase 2 lights up: Penerimaan
-Dana Umat, Semua Transaksi, Laporan Penerimaan Dana, Konsolidasi Yayasan.
+Dana Umat, Semua Transaksi, Laporan Penerimaan & Pengeluaran, Konsolidasi Yayasan.
 
 ## Local development
 
