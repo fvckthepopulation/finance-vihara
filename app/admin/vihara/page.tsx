@@ -30,9 +30,10 @@ import {
 import { useAuth } from "@/lib/useAuth";
 import { MasterEntity, listEntities } from "@/lib/masters";
 import { dialog } from "@/components/Dialog";
+import { KmPendingPanel } from "./KmPendingPanel";
 
 export default function AdminViharaPage() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const canManage = can("masters.manage");
   // Sama dengan izin route POST /viharas/{id}/verify. Dulu memakai
   // "campaign.verify" yang tidak ada di daftar permission, sehingga tombol
@@ -100,6 +101,15 @@ export default function AdminViharaPage() {
         <p className="mb-3 rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">
           {error}
         </p>
+      )}
+
+      {/* Khusus operator sistem: memperlihatkan organisasi KM dari luar yayasan. */}
+      {can("km.map") && (
+        <KmPendingPanel
+          isGlobal={user?.scope_type === "global"}
+          onMapped={reload}
+          onToast={(message, tone) => setToast({ message, tone })}
+        />
       )}
 
       <Card>
