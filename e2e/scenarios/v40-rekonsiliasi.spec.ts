@@ -1,7 +1,7 @@
 /**
  * v40 — Rekonsiliasi (/rekonsiliasi + /rekonsiliasi/[id]).
  * Yang diuji (vihara VVG):
- *  1. Halaman utama: 3 kartu ringkasan (Bank / 1160 PG Clearing / 2310 Suspense)
+ *  1. Halaman utama: 3 kartu ringkasan (Bank / 1160 Piutang KalyanaMitta / 2310 Suspense)
  *     + 3 tab; tab PG default menampilkan "Saldo Akun 1160".
  *  2. Alur suspense: seed penerimaan donasi_belum_teridentifikasi via API →
  *     tampil di tab suspense → Identifikasi → reklasifikasi → toast + baris hilang.
@@ -127,12 +127,12 @@ test.describe("v40 rekonsiliasi", () => {
 
     // 3 kartu ringkasan.
     await expect(page.getByText("Rekonsiliasi Bank").first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("1160 · PG Clearing")).toBeVisible();
+    await expect(page.getByText("1160 · Piutang KalyanaMitta")).toBeVisible();
     await expect(page.getByText("2310 · Suspense")).toBeVisible();
     await expect(page.getByText("Dana Belum Teridentifikasi").first()).toBeVisible();
 
     // 3 tab.
-    await expect(page.getByRole("button", { name: "PG Clearing (KM)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Piutang KalyanaMitta" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Rekonsiliasi Bank" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Dana Belum Teridentifikasi" })).toBeVisible();
 

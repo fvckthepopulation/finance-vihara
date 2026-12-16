@@ -138,7 +138,7 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
     ["Kas dan Setara Kas"],
     ...posisi.kas_setara.rows.map((r): Cell[] => [`  ${r.code} · ${r.name}`, num(r.balance)]),
     ["TOTAL KAS DAN SETARA KAS", num(posisi.kas_setara.total)],
-    ["  1160 · Payment Gateway Clearing (KM belum settle)", num(posisi.pg_clearing)],
+    ["  1160 · Piutang KalyanaMitta (belum ditransfer)", num(posisi.pg_clearing)],
     ["TOTAL ASET", num(posisi.total_aset)], [],
     ["LIABILITAS"],
     ...posisi.liabilitas.rows.map((r): Cell[] => [`  ${r.code} · ${r.name}`, num(r.balance)]),

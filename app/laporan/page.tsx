@@ -246,7 +246,7 @@ function PosisiTab({ data, org, periode }: TabProps) {
       <LapRow
         indent={1}
         code="1160"
-        label="Payment Gateway Clearing (KM belum settle)"
+        label="Piutang KalyanaMitta (belum ditransfer)"
         value={pg}
         tone={pg > 0 ? "amber" : "muted"}
         labelMuted={pg <= 0}

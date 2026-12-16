@@ -1,7 +1,7 @@
 import { api, API_URL, getToken } from "./api";
 
 // ============================================================================
-// Rekonsiliasi — PG Clearing (1160), rekening bank, dan suspense (2310).
+// Rekonsiliasi — Piutang KalyanaMitta (1160), rekening bank, dan suspense (2310).
 // Kontrak baru (Phase 6) — menggantikan kontrak lama berbasis account_code.
 // ============================================================================
 
@@ -271,7 +271,7 @@ export const deleteRun = (runId: number) =>
   api<void>(`/api/reconciliation/${runId}`, { method: "DELETE" });
 
 // ---------------------------------------------------------------------------
-// PG Clearing (1160 · KalyanaMitta)
+// Piutang KalyanaMitta (1160)
 // ---------------------------------------------------------------------------
 
 /** Label status donasi KM (lama: "Escrow"). */
