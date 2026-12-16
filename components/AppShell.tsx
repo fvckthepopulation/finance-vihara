@@ -79,17 +79,6 @@ const SECTIONS: NavSection[] = [
           </svg>
         ),
       },
-      {
-        href: "/donasi-km",
-        label: "Donasi KalyanaMitta",
-        permission: "penerimaan.view",
-        icon: (
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <circle cx="8" cy="8" r="6" />
-            <path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12" />
-          </svg>
-        ),
-      },
     ],
   },
   {
