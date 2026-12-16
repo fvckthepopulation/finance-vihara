@@ -8,7 +8,14 @@ import { Modal } from "@/components/Modal";
 import { Field, Input, Select } from "@/components/Field";
 import { dialog } from "@/components/Dialog";
 import { formatIDR } from "@/lib/shared";
-import { KmPendingOrganisasi, listKmPending, mapKmPending, rejectKmPending } from "@/lib/kmPending";
+import {
+  KmPendingEvent,
+  KmPendingOrganisasi,
+  listKmPending,
+  mapKmPending,
+  rejectKmPending,
+  rejectKmPendingEvent,
+} from "@/lib/kmPending";
 import { listEntities, MasterEntity } from "@/lib/masters";
 import { listViharas, Vihara } from "@/lib/vihara";
 
@@ -50,6 +57,17 @@ export function KmPendingPanel({
     if (ya) reload();
   }
 
+  async function handleRejectEvent(e: KmPendingEvent) {
+    const ya = await dialog.confirm({
+      title: `Tolak event ${e.ref}`,
+      message: "Event ini saja yang tidak dicatat. Event lain organisasi ini tetap diproses.",
+      confirmLabel: "Tolak event",
+      tone: "danger",
+      action: () => rejectKmPendingEvent(e.id),
+    });
+    if (ya) reload();
+  }
+
   if (rows.length === 0) return null;
 
   return (
@@ -74,6 +92,7 @@ export function KmPendingPanel({
                 onToggle={() => setOpen(open === o.km_ulid ? null : o.km_ulid)}
                 onMap={() => setMapping(o)}
                 onReject={isGlobal ? () => handleReject(o) : undefined}
+                onRejectEvent={isGlobal ? handleRejectEvent : undefined}
               />
             ))}
           </tbody>
@@ -102,12 +121,14 @@ function PendingRow({
   onToggle,
   onMap,
   onReject,
+  onRejectEvent,
 }: {
   o: KmPendingOrganisasi;
   expanded: boolean;
   onToggle: () => void;
   onMap: () => void;
   onReject?: () => void;
+  onRejectEvent?: (e: KmPendingEvent) => void;
 }) {
   return (
     <>
@@ -158,6 +179,11 @@ function PendingRow({
                   {e.amount && <span>{formatIDR(e.amount)}</span>}
                   <span className="text-km-ink-muted">{new Date(e.created_at).toLocaleString("id-ID")}</span>
                   {e.last_error && <span className="text-km-red-ink">Gagal: {e.last_error}</span>}
+                  {onRejectEvent && (
+                    <button type="button" className="text-km-red-ink underline" onClick={() => onRejectEvent(e)}>
+                      Tolak event ini
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

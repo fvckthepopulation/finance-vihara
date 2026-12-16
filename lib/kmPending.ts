@@ -57,3 +57,7 @@ export async function mapKmPending(ulid: string, input: KmMapInput): Promise<KmM
 export async function rejectKmPending(ulid: string): Promise<{ rejected: number }> {
   return api<{ rejected: number }>(`/api/km-pending/${ulid}/reject`, { method: "POST" });
 }
+
+export async function rejectKmPendingEvent(id: number): Promise<{ rejected: number }> {
+  return api<{ rejected: number }>(`/api/km-pending/events/${id}/reject`, { method: "POST" });
+}
