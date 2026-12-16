@@ -5,9 +5,10 @@
  *     + 3 tab; tab PG default menampilkan "Saldo Akun 1160".
  *  2. Alur suspense: seed penerimaan donasi_belum_teridentifikasi via API →
  *     tampil di tab suspense → Identifikasi → reklasifikasi → toast + baris hilang.
- *  3. Alur run bank: seed penerimaan transfer via API → buka run → tambah item
- *     koran dengan jumlah sama → auto-match → Terapkan Semua Match; item koran
- *     manual tak-cocok bisa dihapus (✕).
+ *  3. Alur run bank: seed penerimaan transfer via API → buka run → unggah
+ *     file koran berisi mutasi dengan jumlah sama → auto-match → Terapkan
+ *     Semua Match; unggah ulang file yang sama dilewati; baris biaya tanpa
+ *     dokumen di tab Uang Keluar bisa ditandai + Jurnal lalu dibatalkan.
  * Idempotent: jumlah/desk unik per run. Run yang sudah COMPLETED mengunci slot
  * bank+bulan (422 → run_id), jadi test memilih bank yang run bulan berjalannya
  * belum completed; bila semua terkunci, fallback buat run bulan lampau via API.
@@ -29,6 +30,14 @@ async function getToken(page: Page): Promise<string> {
   const token = await page.evaluate(() => window.localStorage.getItem("vf_token"));
   if (!token) throw new Error("vf_token tidak ditemukan di localStorage — login dulu");
   return token;
+}
+
+/** File rekening koran gaya bank (Kredit = uang masuk, Debet = uang keluar). */
+function fileKoran(rows: { date: string; desc: string; masuk?: number; keluar?: number }[]) {
+  const isi = ["Tanggal,Keterangan,Debet,Kredit"]
+    .concat(rows.map((r) => `${r.date},${r.desc},${r.keluar ?? 0},${r.masuk ?? 0}`))
+    .join("\n");
+  return { name: "koran-e2e.csv", mimeType: "text/csv", buffer: Buffer.from(isi + "\n") };
 }
 
 function authHeaders(token: string) {
@@ -261,15 +270,13 @@ test.describe("v40 rekonsiliasi", () => {
       await page.goto(`/rekonsiliasi/${runId}`);
     }
 
-    // ── Di halaman run: tambah item koran dengan jumlah sama → auto-match ──
+    // ── Di halaman run: unggah file koran berisi jumlah sama → auto-match ──
     const koranDesc = uniq("KORAN-E2E");
-    await page.getByLabel("Tanggal").fill(seedDate);
-    await page.getByLabel("Keterangan").fill(koranDesc);
-    await page.getByLabel("Jumlah (Rp)").fill(String(amount));
-    await page.getByRole("button", { name: "+ Tambah" }).click();
-    await expect(page.getByText("Item rekening koran ditambahkan")).toBeVisible({ timeout: 15_000 });
+    const file = fileKoran([{ date: seedDate, desc: koranDesc, masuk: amount }]);
+    await page.getByLabel("File rekening koran", { exact: true }).setInputFiles(file);
+    await expect(page.getByText(/1 baris baru masuk/)).toBeVisible({ timeout: 15_000 });
 
-    // Item koran muncul di tabel matched (dipasangkan dengan penerimaan seed).
+    // Item koran muncul di tabel cocok tab Uang Masuk (berpasangan dengan penerimaan seed).
     await expect(page.getByTestId("matched-body")).toContainText(koranDesc, { timeout: 15_000 });
     await expect(page.getByText(/\d+ Cocok/).first()).toBeVisible();
 
@@ -278,19 +285,30 @@ test.describe("v40 rekonsiliasi", () => {
     await expect(page.getByText(/pasangan match diterapkan/)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("✓ tersimpan").first()).toBeVisible({ timeout: 15_000 });
 
-    // Item koran manual yang gak cocok → tampil di "Hanya Koran", bisa dihapus ✕.
-    const orphanDesc = uniq("DEL-E2E");
-    const orphanAmount = 7_777_001 + (Date.now() % 997);
-    await page.getByLabel("Tanggal").fill(seedDate);
-    await page.getByLabel("Keterangan").fill(orphanDesc);
-    await page.getByLabel("Jumlah (Rp)").fill(String(orphanAmount));
-    await page.getByRole("button", { name: "+ Tambah" }).click();
+    // Unggah ulang file yang sama: baris yang sudah ada dilewati.
+    await page.getByLabel("File rekening koran", { exact: true }).setInputFiles(file);
+    await expect(page.getByText(/0 baris baru masuk · 1 sudah ada/)).toBeVisible({ timeout: 15_000 });
+
+    // Biaya admin tanpa dokumen → tab Uang Keluar → + Jurnal (6200) → batal.
+    const biayaDesc = uniq("BIAYA-E2E");
+    const biaya = 6_501 + (Date.now() % 97);
+    await page.getByLabel("File rekening koran", { exact: true }).setInputFiles(
+      fileKoran([{ date: seedDate, desc: biayaDesc, keluar: biaya }]),
+    );
+    await expect(page.getByText(/1 baris baru masuk/)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("tab", { name: /Uang Keluar/ }).click();
     const onlyKoran = page.getByTestId("only-koran");
-    await expect(onlyKoran).toContainText(orphanDesc, { timeout: 15_000 });
-    await page.getByLabel(`Hapus item ${orphanDesc}`).click();
-    // Hapus item koran kini meminta konfirmasi (dialog aplikasi).
-    await page.getByTestId("dialog-konfirmasi").click();
-    await expect(page.getByText("Item rekening koran dihapus")).toBeVisible({ timeout: 15_000 });
-    await expect(onlyKoran).not.toContainText(orphanDesc, { timeout: 15_000 });
+    const baris = onlyKoran.locator("div").filter({ hasText: biayaDesc }).first();
+    await expect(baris).toBeVisible({ timeout: 15_000 });
+    await baris.getByRole("button", { name: "+ Jurnal" }).click();
+    const modal = page.getByTestId("tanda-modal");
+    await modal.getByLabel("Organisasi").selectOption(String(viharaId));
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("Ditandai untuk jurnal penyesuaian")).toBeVisible({ timeout: 15_000 });
+    const ditandai = page.getByTestId("ditandai-body");
+    await expect(ditandai).toContainText(biayaDesc);
+    await ditandai.locator("div").filter({ hasText: biayaDesc }).first().getByRole("button", { name: "Batal" }).click();
+    await expect(page.getByText("Penandaan dibatalkan")).toBeVisible({ timeout: 15_000 });
+    await expect(onlyKoran).toContainText(biayaDesc, { timeout: 15_000 });
   });
 });

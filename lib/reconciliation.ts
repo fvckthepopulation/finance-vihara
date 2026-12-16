@@ -26,6 +26,8 @@ export type ReconciliationRun = {
   completed_at: string | null;
   /** Saldo buku/sistem — opsional, tersedia di detail run. */
   system_balance?: string | number | null;
+  /** Akun COA rekening — tersedia di detail run. */
+  account_code?: string | null;
   notes?: string | null;
 };
 
@@ -92,13 +94,28 @@ export type StatementLine = {
   id: number;
   date: string;
   description: string;
-  debit: string | number; // keluar
-  credit: string | number; // masuk
+  debit: string | number; // masuk (konvensi penyimpanan)
+  credit: string | number; // keluar
   source: string; // "manual" | "import"
   status: string; // "unmatched" | "matched"
   matched_type: string | null;
   matched_id: number | null;
+  /** Penanda tanpa dokumen (matched_type "setoran_tunai" / "penyesuaian"). */
+  setoran_vihara_id?: number | null;
+  penyesuaian_account_code?: string | null;
+  penyesuaian_vihara_id?: number | null;
+  /** Jurnal yang lahir dari penanda — terisi setelah run diselesaikan. */
+  journal_entry_id?: number | null;
 };
+
+/** Penanda baris koran yang jurnalnya dibuat saat rekonsiliasi selesai. */
+export const TANDA_SETORAN_TUNAI = "setoran_tunai";
+export const TANDA_PENYESUAIAN = "penyesuaian";
+export const isTanda = (l: StatementLine) =>
+  l.matched_type === TANDA_SETORAN_TUNAI || l.matched_type === TANDA_PENYESUAIAN;
+
+export type OrganisasiOption = { id: number; code: string; name: string };
+export type AkunLawan = { code: string; name: string; type: string };
 
 export type SystemRow = {
   // "penerimaan" | "pembayaran" | "petty_topup" | "km_settlement" |
@@ -137,18 +154,13 @@ export type RunDetail = {
     sistem_masuk: string | number;
     sistem_keluar: string | number;
   };
+  /** Organisasi pemakai rekening (untuk setoran tunai / penyesuaian). */
+  organisasi?: OrganisasiOption[];
+  /** Akun yang boleh jadi lawan jurnal penyesuaian. */
+  akun_lawan?: AkunLawan[];
 };
 
 export const getRun = (id: number) => api<RunDetail>(`/api/reconciliation/${id}`);
-
-export const addStatementLine = (
-  runId: number,
-  payload: { date: string; description: string; direction: "masuk" | "keluar"; amount: number },
-) =>
-  api<StatementLine>(`/api/reconciliation/${runId}/lines`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
 
 export const deleteStatementLine = (runId: number, lineId: number) =>
   api<void>(`/api/reconciliation/${runId}/lines/${lineId}`, { method: "DELETE" });
@@ -159,9 +171,10 @@ export type ImportResult = {
   skipped_out_of_period: number;
 };
 
-/** Import CSV rekening koran (multipart, field `file`) — pakai fetch mentah
- *  agar boundary multipart di-set browser (bukan Content-Type JSON). */
-export async function importStatementCsv(runId: number, file: File): Promise<ImportResult> {
+/** Unggah file rekening koran CSV/XLSX (multipart, field `file`) — pakai
+ *  fetch mentah agar boundary multipart di-set browser (bukan Content-Type
+ *  JSON). Baris yang sudah ada dilewati, jadi aman diunggah ulang. */
+export async function importStatementFile(runId: number, file: File): Promise<ImportResult> {
   const form = new FormData();
   form.append("file", file);
   const headers = new Headers({ Accept: "application/json" });
@@ -201,6 +214,30 @@ export const unmatchLine = (runId: number, lineId: number) =>
     method: "POST",
     body: JSON.stringify({ line_id: lineId }),
   });
+
+/** Tandai baris uang masuk sebagai setoran kas tunai organisasi itu. */
+export const tandaiSetoranTunai = (runId: number, lineId: number, viharaId: number) =>
+  api<unknown>(`/api/reconciliation/${runId}/lines/${lineId}/setoran-tunai`, {
+    method: "POST",
+    body: JSON.stringify({ vihara_id: viharaId }),
+  });
+
+export const batalkanSetoranTunai = (runId: number, lineId: number) =>
+  api<unknown>(`/api/reconciliation/${runId}/lines/${lineId}/setoran-tunai`, { method: "DELETE" });
+
+/** Tandai baris tanpa dokumen (biaya admin, bunga…) dengan akun lawannya. */
+export const tandaiPenyesuaian = (
+  runId: number,
+  lineId: number,
+  payload: { vihara_id: number; account_code: string },
+) =>
+  api<StatementLine>(`/api/reconciliation/${runId}/lines/${lineId}/penyesuaian`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const batalkanPenyesuaian = (runId: number, lineId: number) =>
+  api<StatementLine>(`/api/reconciliation/${runId}/lines/${lineId}/penyesuaian`, { method: "DELETE" });
 
 export const applyMatches = (runId: number) =>
   api<{ applied: number }>(`/api/reconciliation/${runId}/apply-matches`, {

@@ -77,6 +77,7 @@ export const JOURNAL_SOURCE_LABEL: Record<string, string> = {
   manual: "Manual",
   transfer_rekening: "Transfer Rekening",
   setoran_tunai: "Setoran Tunai",
+  penyesuaian_rekon: "Penyesuaian Rekon",
   pembayaran: "Pembayaran",
   penerimaan: "Penerimaan",
   invoice: "AP Invoice",
