@@ -103,7 +103,8 @@ export default function AdminViharaPage() {
         </p>
       )}
 
-      {canManage && (
+      {/* Khusus operator sistem: memperlihatkan organisasi KM dari luar yayasan. */}
+      {can("km.map") && (
         <KmPendingPanel
           isGlobal={user?.scope_type === "global"}
           onMapped={reload}
