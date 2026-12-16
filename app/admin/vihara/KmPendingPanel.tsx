@@ -17,7 +17,7 @@ import {
   rejectKmPendingEvent,
 } from "@/lib/kmPending";
 import { listEntities, MasterEntity } from "@/lib/masters";
-import { listViharas, Vihara } from "@/lib/vihara";
+import { listAllViharas, Vihara } from "@/lib/vihara";
 
 /**
  * Organisasi KalyanaMitta yang donasinya tertahan karena belum dipetakan.
@@ -36,11 +36,15 @@ export function KmPendingPanel({
   const [rows, setRows] = useState<KmPendingOrganisasi[]>([]);
   const [mapping, setMapping] = useState<KmPendingOrganisasi | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   function reload() {
     listKmPending()
-      .then(setRows)
-      .catch(() => setRows([]));
+      .then((r) => {
+        setRows(r);
+        setLoadError(null);
+      })
+      .catch((e) => setLoadError(e instanceof Error ? e.message : "Gagal memuat"));
   }
 
   useEffect(reload, []);
@@ -60,12 +64,26 @@ export function KmPendingPanel({
   async function handleRejectEvent(e: KmPendingEvent) {
     const ya = await dialog.confirm({
       title: `Tolak event ${e.ref}`,
-      message: "Event ini saja yang tidak dicatat. Event lain organisasi ini tetap diproses.",
+      message:
+        "Event ini saja yang tidak dicatat. Event lain organisasi ini tetap diproses. Settlement yang memuat donasi ini akan ikut gagal.",
       confirmLabel: "Tolak event",
       tone: "danger",
       action: () => rejectKmPendingEvent(e.id),
     });
     if (ya) reload();
+  }
+
+  if (loadError) {
+    return (
+      <p className="mb-4 rounded-lg border border-km-amber bg-km-amber-soft px-3 py-2 text-[12px] text-km-amber-ink">
+        Daftar organisasi KalyanaMitta yang belum dipetakan gagal dimuat ({loadError}). Donasi KM yang tertahan mungkin
+        tidak terlihat —{" "}
+        <button type="button" className="underline" onClick={reload}>
+          coba lagi
+        </button>
+        .
+      </p>
+    );
   }
 
   if (rows.length === 0) return null;
@@ -146,10 +164,19 @@ function PendingRow({
           )}
         </td>
         <td className="px-3 py-2 text-right">
-          <p className="font-medium">{formatIDR(o.donation_total)}</p>
-          <p className="text-[11px] text-km-ink-muted">
-            {o.donation_count} donasi{o.settlement_count ? ` · ${o.settlement_count} settlement` : ""}
-          </p>
+          {o.donation_count > 0 && (
+            <p className="font-medium">
+              {formatIDR(o.donation_total)} <span className="text-[11px] font-normal text-km-ink-muted">· {o.donation_count} donasi</span>
+            </p>
+          )}
+          {o.settlement_count > 0 && (
+            <p className={o.donation_count > 0 ? "text-[11px] text-km-ink-muted" : "font-medium"}>
+              {formatIDR(settlementNet(o))}{" "}
+              <span className="text-[11px] font-normal text-km-ink-muted">
+                · {o.settlement_count} settlement (net)
+              </span>
+            </p>
+          )}
         </td>
         <td className="px-3 py-2">
           {o.failed_count > 0 ? <Badge tone="danger">{o.failed_count} gagal</Badge> : <Badge tone="warn">Menunggu</Badge>}
@@ -179,7 +206,7 @@ function PendingRow({
                   {e.amount && <span>{formatIDR(e.amount)}</span>}
                   <span className="text-km-ink-muted">{new Date(e.created_at).toLocaleString("id-ID")}</span>
                   {e.last_error && <span className="text-km-red-ink">Gagal: {e.last_error}</span>}
-                  {onRejectEvent && (
+                  {onRejectEvent && e.status === "gagal" && (
                     <button type="button" className="text-km-red-ink underline" onClick={() => onRejectEvent(e)}>
                       Tolak event ini
                     </button>
@@ -219,9 +246,9 @@ function MapModal({
     listEntities({ active: true })
       .then(setEntities)
       .catch(() => setEntities([]));
-    listViharas({ active_only: true })
-      .then((p) => setViharas(p.data))
-      .catch(() => setViharas([]));
+    listAllViharas({ active_only: true })
+      .then(setViharas)
+      .catch((e) => setError(e instanceof Error ? e.message : "Daftar organisasi gagal dimuat"));
   }, []);
 
   // Organisasi yang bisa ditautkan: aktif, bukan unit Umum, belum tertaut ke ULID lain.
@@ -273,8 +300,8 @@ function MapModal({
       <div className="space-y-3">
         <p className="text-[12px] text-km-ink-soft">
           {o.donation_count} donasi ({formatIDR(o.donation_total)})
-          {o.settlement_count ? ` dan ${o.settlement_count} settlement` : ""} akan diproses ke organisasi yang dipilih
-          dan dijurnal di yayasannya.
+          {o.settlement_count ? ` dan ${o.settlement_count} settlement (net ${formatIDR(settlementNet(o))})` : ""} akan
+          diproses ke organisasi yang dipilih dan dijurnal di yayasannya.
         </p>
 
         <div className="flex gap-4 text-[13px]">
@@ -288,7 +315,16 @@ function MapModal({
           </label>
         </div>
 
-        {mode === "link" ? (
+        {o.linked_vihara ? (
+          <Field label="Organisasi">
+            <p className="rounded-lg border border-km-border bg-km-panel-soft px-3 py-2 text-[13px]">
+              {o.linked_vihara.code} — {o.linked_vihara.name}
+            </p>
+            <p className="mt-1 text-[11px] text-km-ink-muted">
+              ULID ini sudah tertaut ke organisasi tersebut; event yang tertahan akan diproses ulang ke sana.
+            </p>
+          </Field>
+        ) : mode === "link" ? (
           <Field label="Organisasi">
             {o.suggestions.length > 0 && (
               <p className="mb-1 text-[11px] text-km-ink-muted">
@@ -299,7 +335,6 @@ function MapModal({
               required
               value={viharaId ?? ""}
               onChange={(e) => setViharaId(e.target.value ? Number(e.target.value) : null)}
-              disabled={!!o.linked_vihara}
             >
               <option value="">— pilih organisasi —</option>
               {pilihan.map((v) => (
@@ -342,4 +377,11 @@ function MapModal({
       </div>
     </Modal>
   );
+}
+
+/** Total net settlement yang tertahan (amount event settlement = net). */
+function settlementNet(o: KmPendingOrganisasi): number {
+  return o.events
+    .filter((e) => e.event_type === "settlement")
+    .reduce((sum, e) => sum + Number(e.amount ?? 0), 0);
 }

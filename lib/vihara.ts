@@ -28,16 +28,27 @@ export type Vihara = {
   updated_at: string;
 };
 
-export type ListViharaParams = { q?: string; active_only?: boolean; page?: number; entity_id?: number };
+export type ListViharaParams = { q?: string; active_only?: boolean; page?: number; per_page?: number; entity_id?: number };
 
 export async function listViharas(params: ListViharaParams = {}): Promise<Paginated<Vihara>> {
   const qs = new URLSearchParams();
   if (params.q) qs.set("q", params.q);
   if (params.active_only) qs.set("active_only", "1");
   if (params.page) qs.set("page", String(params.page));
+  if (params.per_page) qs.set("per_page", String(params.per_page));
   if (params.entity_id) qs.set("entity_id", String(params.entity_id));
   const suffix = qs.toString() ? `?${qs}` : "";
   return api<Paginated<Vihara>>(`/api/viharas${suffix}`);
+}
+
+/** Semua organisasi (lintas halaman) — untuk dropdown yang harus lengkap. */
+export async function listAllViharas(params: Omit<ListViharaParams, "page" | "per_page"> = {}): Promise<Vihara[]> {
+  const all: Vihara[] = [];
+  for (let page = 1; ; page++) {
+    const p = await listViharas({ ...params, page, per_page: 200 });
+    all.push(...p.data);
+    if (page >= p.last_page) return all;
+  }
 }
 
 export async function getVihara(id: number): Promise<Vihara> {
