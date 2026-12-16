@@ -559,7 +559,7 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
                 <span className="text-[12px] font-semibold">{fmtRp(num(v.posisi.total_aset))}</span>
               </div>
               <div className="text-[10px] text-km-ink-muted">
-                Kas: {fmtRp(num(v.posisi.kas_setara))} · Piutang PG: {fmtRp(num(v.posisi.pg_clearing))}
+                Kas: {fmtRp(num(v.posisi.kas_setara))} · Piutang KalyanaMitta: {fmtRp(num(v.posisi.pg_clearing))}
               </div>
             </div>
           ))}
@@ -599,12 +599,12 @@ function PosisiTab({ data, vd, periode }: TabProps) {
         <LapRow
           key={v.kunci}
           indent={1}
-          label={`${v.vihara.name} — Piutang PG`}
+          label={`${v.vihara.name} — Piutang KalyanaMitta`}
           labelColor={v.warna}
           value={num(v.posisi.pg_clearing)}
         />
       ))}
-      <LapRow label="Subtotal Piutang PG" value={num(K.posisi.pg_clearing)} isTotal bold />
+      <LapRow label="Subtotal Piutang KalyanaMitta" value={num(K.posisi.pg_clearing)} isTotal bold />
       <LapRow label="TOTAL ASET" value={num(K.posisi.total_aset)} isTotal tone="green" />
 
       <LapHeader>LIABILITAS</LapHeader>
@@ -854,7 +854,7 @@ function PerbandinganTab({ data, vd }: { data: DataLengkap; vd: VRow[] }) {
             <th className={th}>Beban</th>
             <th className={th}>Kenaikan Aset Neto</th>
             <th className={th}>Total Aset</th>
-            <th className={th}>Piutang PG</th>
+            <th className={th}>Piutang KalyanaMitta</th>
           </tr>
         </thead>
         <tbody>

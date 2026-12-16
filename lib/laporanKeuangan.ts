@@ -29,7 +29,7 @@ export type KasSetaraRow = { code: string; name: string; balance: Money };
 export type Isak35Posisi = {
   as_of: string;
   kas_setara: { rows: KasSetaraRow[]; total: Money };
-  /** 1160 · Payment Gateway Clearing (KM belum settle). */
+  /** 1160 · Piutang KalyanaMitta (belum ditransfer). */
   pg_clearing: Money;
   total_aset: Money;
   liabilitas: { rows: KasSetaraRow[]; total: Money };
