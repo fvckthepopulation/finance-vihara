@@ -1,5 +1,5 @@
 /**
- * v70 — KM Integration (Phase 7): PG Clearing live + drill-down KalyanaMitta.
+ * v70 — KM Integration (Phase 7): Piutang KalyanaMitta live + drill-down KalyanaMitta.
  * Yang diuji (vihara VVG):
  *  1. Tab PG: kotak "Sudah Settle ke Bank" tampil angka riil (≥ 0) + seksi
  *     "Riwayat Settlement KalyanaMitta" (baris settlement ATAU empty state

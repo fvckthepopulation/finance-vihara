@@ -162,8 +162,8 @@ export async function exportKonsolidasiExcel(opts: {
     ["ASET"],
     ...VD.map((v): Cell[] => [`  ${v.vihara.name} — Kas & Bank`, num(v.posisi.kas_setara)]),
     ["SUBTOTAL KAS DAN SETARA KAS", num(K.posisi.kas_setara)],
-    ...VD.map((v): Cell[] => [`  ${v.vihara.name} — Piutang PG`, num(v.posisi.pg_clearing)]),
-    ["SUBTOTAL PIUTANG PG (1160)", num(K.posisi.pg_clearing)],
+    ...VD.map((v): Cell[] => [`  ${v.vihara.name} — Piutang KalyanaMitta`, num(v.posisi.pg_clearing)]),
+    ["SUBTOTAL PIUTANG KALYANAMITTA (1160)", num(K.posisi.pg_clearing)],
     ["TOTAL ASET", num(K.posisi.total_aset)], [],
     ["LIABILITAS"],
     ...VD.filter((v) => num(v.posisi.liabilitas) !== 0).map((v): Cell[] => [
@@ -255,7 +255,7 @@ export async function exportKonsolidasiExcel(opts: {
   ws5.columns = [{ width: 35 }, { width: 12 }, ...Array(8).fill({ width: 16 })];
   const s5: Cell[][] = [
     [org], ["PERBANDINGAN KEUANGAN ANTAR VIHARA"], [`Periode: ${periodeLabel}`], [],
-    ["Organisasi", "Kota", "Pendapatan TP", "Pendapatan DP", "Total Pendapatan", "Total Beban", "Kenaikan Aset Neto", "Kas & Bank", "Piutang PG", "Total Aset"],
+    ["Organisasi", "Kota", "Pendapatan TP", "Pendapatan DP", "Total Pendapatan", "Total Beban", "Kenaikan Aset Neto", "Kas & Bank", "Piutang KalyanaMitta", "Total Aset"],
     ...VD.map((v): Cell[] => [
       v.vihara.name,
       v.vihara.kota ?? "",

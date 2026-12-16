@@ -32,7 +32,7 @@ const fmtRp = (n: string | number | null | undefined) =>
   "Rp " + Math.round(num(n)).toLocaleString("id-ID");
 const fmtTgl = (iso: string) => fmtTanggal(iso);
 
-/** Baris pending yang masih di gateway (status absen → dianggap Escrow). */
+/** Baris pending yang masih di KalyanaMitta (status absen → dianggap Escrow). */
 const isEscrow = (p: PgClearingPending) => (p.status ?? "Escrow") !== "Settled";
 
 const MONTHS = [
@@ -139,7 +139,7 @@ export default function RekonsiliasiPage() {
     if (!ready) return;
     getPgClearing({ mode, year, month, vihara_id: viharaId })
       .then(setPg)
-      .catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat PG clearing"));
+      .catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat Piutang KalyanaMitta"));
   }, [mode, year, month, viharaId, ready]);
 
   const years = [now.getFullYear(), now.getFullYear() - 1, now.getFullYear() - 2];
@@ -183,7 +183,7 @@ export default function RekonsiliasiPage() {
     ? { text: `${pgPendingCount} PENDING`, bg: "var(--km-amber-soft)", color: "var(--km-amber)" }
     : { text: "LUNAS", bg: "var(--km-green-soft)", color: "var(--km-green)" };
   const pgSub = pgPendingCount > 0
-    ? `${fmtRp(pgPendingTotal)} masih di gateway (belum masuk bank)`
+    ? `${fmtRp(pgPendingTotal)} masih di KalyanaMitta (belum masuk bank)`
     : "Semua donasi KM sudah settle ke bank";
 
   const suspCount = susp?.count ?? 0;
@@ -209,7 +209,7 @@ export default function RekonsiliasiPage() {
   return (
     <AppShell
       title="Rekonsiliasi"
-      subtitle="PG Clearing KalyanaMitta, rekening bank, dan dana belum teridentifikasi"
+      subtitle="Piutang KalyanaMitta, rekening bank, dan dana belum teridentifikasi"
       actions={periodSelector}
     >
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
@@ -232,7 +232,7 @@ export default function RekonsiliasiPage() {
         <Card className="px-4 py-3.5">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[10px] uppercase tracking-[.06em] text-km-ink-muted">1160 · PG Clearing</p>
+              <p className="text-[10px] uppercase tracking-[.06em] text-km-ink-muted">1160 · Piutang KalyanaMitta</p>
               <p className="mt-0.5 text-[13px] font-semibold text-km-ink">KalyanaMitta</p>
             </div>
             <StatusBadge {...pgBadge} />
@@ -254,7 +254,7 @@ export default function RekonsiliasiPage() {
       {/* ── Kartu tab ── */}
       <Card>
         <div className="flex gap-1 border-b border-km-border px-2">
-          <TabBtn active={tab === "pg"} onClick={() => setTab("pg")}>PG Clearing (KM)</TabBtn>
+          <TabBtn active={tab === "pg"} onClick={() => setTab("pg")}>Piutang KalyanaMitta</TabBtn>
           <TabBtn active={tab === "bank"} onClick={() => setTab("bank")}>Rekonsiliasi Bank</TabBtn>
           <TabBtn active={tab === "suspense"} onClick={() => setTab("suspense")}>Dana Belum Teridentifikasi</TabBtn>
         </div>
@@ -294,7 +294,7 @@ export default function RekonsiliasiPage() {
 }
 
 // ============================================================================
-// TAB 1 — PG Clearing (1160)
+// TAB 1 — Piutang KalyanaMitta (1160)
 // ============================================================================
 
 function PgTab({ pg }: { pg: PgClearingData | null }) {
@@ -328,7 +328,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
   return (
     <div className="px-5 py-5 sm:px-6">
       <InfoAlert>
-        Saldo akun <strong>1160 · Payment Gateway Clearing (KM)</strong> = donasi lewat KalyanaMitta
+        Saldo akun <strong>1160 · Piutang KalyanaMitta</strong> = donasi lewat KalyanaMitta
         yang sudah dibayar umat tetapi uangnya <strong>belum diterima</strong> di rekening vihara. Alur:{" "}
         <strong>Dr 1160/Kr 4110-4120</strong> saat donasi dibayar (status <em>Di KalyanaMitta</em>) →
         KM mentransfer per group (status <em>Ditransfer KM</em>, berita transfer = kode group) →
@@ -362,7 +362,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
           <div>
             <p className="text-[12px] font-semibold text-km-ink">Saldo Akun 1160 (Saat Ini)</p>
             <p className="mt-0.5 text-[11px] text-km-ink-muted">
-              Gross − Komisi − Settled = Saldo PG Clearing (harus = total Pending/Escrow)
+              Gross − Komisi − Settled = Saldo Piutang KalyanaMitta (harus = total Pending/Escrow)
             </p>
           </div>
           <div className="text-right">
