@@ -63,6 +63,14 @@ export type Penerimaan = {
   vihara?: { id: number; code: string; name: string } | null;
   /** Nama penerimaan dari master transaction_names. */
   name?: string | null;
+  /** Donasi KalyanaMitta asal penerimaan ini (method auto_credit). */
+  km_donation?: {
+    id: number;
+    ref?: string;
+    name: string | null;
+    status: string;
+    program_group?: { id: number; name: string } | null;
+  } | null;
   bank_account?: { id: number; bank_name: string; account_number: string } | null;
   source_payee?: { id: number; code: string; name: string } | null;
   destination_account?: { code: string; name: string };

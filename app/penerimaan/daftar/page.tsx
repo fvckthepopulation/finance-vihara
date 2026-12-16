@@ -262,7 +262,13 @@ export default function DaftarPenerimaanPage() {
                     <Td className="whitespace-nowrap">{fmtTanggal(r.date)}</Td>
                     <Td className="whitespace-nowrap">{r.vihara_name ?? "—"}</Td>
                     <Td>
-                      <p>{r.name ?? "—"}</p>
+                      <p>{r.name ?? r.km_program ?? "—"}</p>
+                      {r.km_program && (
+                        <p className="text-[11px] text-km-ink-muted">
+                          Program KM: {r.km_program}
+                          {r.km_session && r.km_session !== r.km_program ? ` · ${r.km_session}` : ""}
+                        </p>
+                      )}
                       {r.reference && (
                         <p className="kode text-[11px] text-km-ink-muted">{r.reference}</p>
                       )}
