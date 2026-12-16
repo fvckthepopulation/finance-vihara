@@ -14,6 +14,17 @@ export type DanaUmatRow = {
   source: "km" | "manual";
   description: string | null;
   amount: number | string;
+  /** Kelompok program KM (KalyanaMitta) atau Nama Penerimaan (manual). */
+  program: string | null;
+  /** Nama asli dari KalyanaMitta, mis. "Puja Bakti Minggu 6". */
+  program_session: string | null;
+};
+
+export type DanaUmatProgram = {
+  label: string;
+  count: number;
+  km_count: number;
+  total: number | string;
 };
 
 export type DanaUmatCategory = {
@@ -21,6 +32,7 @@ export type DanaUmatCategory = {
   label: string;
   count: number;
   total: number | string;
+  programs: DanaUmatProgram[];
   rows: DanaUmatRow[];
 };
 
@@ -34,9 +46,11 @@ export function getDanaUmat(params: {
   year: number;
   month?: number;
   vihara_id?: number | null;
+  source?: "km" | "manual" | null;
 }): Promise<DanaUmatResponse> {
   const sp = new URLSearchParams({ mode: params.mode, year: String(params.year) });
   if (params.mode === "bulan" && params.month) sp.set("month", String(params.month));
   if (params.vihara_id != null) sp.set("vihara_id", String(params.vihara_id));
+  if (params.source) sp.set("source", params.source);
   return api<DanaUmatResponse>(`/api/dana-umat?${sp}`);
 }

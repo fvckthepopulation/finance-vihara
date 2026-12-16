@@ -52,6 +52,7 @@ function ChannelBox({
   border,
   color,
   subColor,
+  href,
 }: {
   icon: string;
   label: string;
@@ -61,10 +62,12 @@ function ChannelBox({
   border: string;
   color: string;
   subColor?: string;
+  /** Bila diisi, kotak bisa diklik ke rinciannya. */
+  href?: string;
 }) {
-  return (
+  const box = (
     <div
-      className="rounded-lg px-2.5 py-[9px]"
+      className={`rounded-lg px-2.5 py-[9px] ${href ? "transition hover:shadow-md" : ""}`}
       style={{ background: gradient, border: `1px solid ${border}` }}
     >
       <div className="mb-[5px] flex items-center gap-[5px]">
@@ -82,7 +85,19 @@ function ChannelBox({
       <div className="text-[14px] font-bold tabular-nums" style={{ color }}>
         {fmtRp(amount)}
       </div>
+      {href && (
+        <div className="mt-0.5 text-[10px] font-medium underline" style={{ color }}>
+          Lihat per program →
+        </div>
+      )}
     </div>
+  );
+  return href ? (
+    <Link href={href} data-testid="dashboard-donasi-km">
+      {box}
+    </Link>
+  ) : (
+    box
   );
 }
 
@@ -266,6 +281,7 @@ export default function DashboardPage() {
                 <ChannelBox
                   icon="🌐"
                   label="Donasi via Platform"
+                  href={`/donasi-km?mode=${mode}&year=${year}${mode === "bulan" ? `&month=${month}` : ""}`}
                   sub={
                     (ch?.platform.count ?? 0) > 0
                       ? `${ch?.platform.count} transaksi`
