@@ -46,6 +46,7 @@ export default function DanaPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [activeTab, setActiveTab] = useState("dana_perayaan");
+  const [source, setSource] = useState<"" | "km" | "manual">("");
   const [data, setData] = useState<DanaUmatResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export default function DanaPage() {
     let alive = true;
     setLoading(true);
     setError(null);
-    getDanaUmat({ mode, year, month, vihara_id: viharaId })
+    getDanaUmat({ mode, year, month, vihara_id: viharaId, source: source || null })
       .then((d) => {
         if (alive) setData(d);
       })
@@ -69,12 +70,23 @@ export default function DanaPage() {
     return () => {
       alive = false;
     };
-  }, [mode, year, month, viharaId, viharaReady]);
+  }, [mode, year, month, viharaId, viharaReady, source]);
 
   const years = [now.getFullYear(), now.getFullYear() - 1, now.getFullYear() - 2];
 
   const periodSelector = (
     <div className="flex items-center gap-1.5">
+      <TopbarSelect
+        value={source}
+        onChange={(e) => setSource(e.target.value as "" | "km" | "manual")}
+        className="max-w-[140px]"
+        aria-label="Sumber"
+        data-testid="dana-sumber"
+      >
+        <option value="">Semua sumber</option>
+        <option value="km">KalyanaMitta</option>
+        <option value="manual">Input manual</option>
+      </TopbarSelect>
       <TopbarSelect
         value={mode}
         onChange={(e) => setMode(e.target.value as "ytd" | "bulan")}
@@ -181,12 +193,33 @@ export default function DanaPage() {
           </div>
         </div>
 
+        {/* Ringkasan per program (atas seluruh penerimaan kategori ini) */}
+        {active && active.programs.length > 0 && (
+          <div className="border-b border-km-border px-4 py-3">
+            <div className="mb-1.5 text-[11px] font-semibold text-km-ink-muted">Per program</div>
+            <div className="flex flex-wrap gap-2" data-testid="dana-per-program">
+              {active.programs.map((p) => (
+                <div key={p.label} className="rounded-lg border border-km-border bg-km-panel-soft px-2.5 py-1.5">
+                  <div className="text-[12px] font-medium text-km-ink">
+                    {p.label}
+                    {p.km_count > 0 && <KmMark />}
+                  </div>
+                  <div className="text-[11px] tabular-nums text-km-ink-muted">
+                    {p.count} transaksi · {fmtRp(p.total)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Tabel per tab */}
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead className="bg-km-bg">
               <tr>
                 <Th>Tanggal</Th>
+                <Th>Program</Th>
                 <Th>Donatur / Sumber</Th>
                 <Th>Diterima oleh</Th>
                 <Th>Kategori Dana</Th>
@@ -197,13 +230,13 @@ export default function DanaPage() {
             <tbody>
               {loading && !data ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-km-ink-muted">
+                  <td colSpan={7} className="px-3 py-10 text-center text-km-ink-muted">
                     Memuat…
                   </td>
                 </tr>
               ) : !active || active.rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-km-ink-muted">
+                  <td colSpan={7} className="px-3 py-10 text-center text-km-ink-muted">
                     Belum ada penerimaan {activeConfig.label}
                   </td>
                 </tr>
@@ -211,6 +244,13 @@ export default function DanaPage() {
                 active.rows.map((r) => (
                   <tr key={r.id} className="border-t border-km-border hover:bg-km-panel-soft">
                     <Td className="whitespace-nowrap">{fmtTanggal(r.date)}</Td>
+                    <Td>
+                      <span title={r.program_session ?? undefined}>{r.program ?? "—"}</span>
+                      {r.source === "km" && <KmMark />}
+                      {r.program_session && r.program_session !== r.program && (
+                        <div className="text-[10px] text-km-ink-muted">{r.program_session}</div>
+                      )}
+                    </Td>
                     <Td>{r.donor || r.name}</Td>
                     <Td>{r.received_by ?? "—"}</Td>
                     <Td>
@@ -230,5 +270,17 @@ export default function DanaPage() {
         </div>
       </Card>
     </AppShell>
+  );
+}
+
+/** Penanda kecil: berasal dari KalyanaMitta. */
+function KmMark() {
+  return (
+    <span
+      className="ml-1 rounded bg-km-amber-soft px-1 py-px align-middle text-[9px] font-semibold text-km-amber-ink"
+      title="Donasi lewat KalyanaMitta"
+    >
+      KM
+    </span>
   );
 }

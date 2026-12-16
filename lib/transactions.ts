@@ -45,6 +45,9 @@ export type TransactionRow = {
   status: TransactionStatus;
   /** Status donasi KalyanaMitta untuk penerimaan `source: "km"`; null selain itu. */
   km_status?: "paid" | "ditransfer" | "settled" | null;
+  /** Kelompok program KM dan nama sesi aslinya; null selain penerimaan KM. */
+  km_program?: string | null;
+  km_session?: string | null;
   counterparty: string | null;
   description: string | null;
   vihara_id: number | null;

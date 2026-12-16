@@ -49,6 +49,12 @@ const MODUL: ModulTransaksi<Penerimaan> = {
     ["Jumlah", fmtRp(data.amount)],
     ["Kategori Dana", data.category ? danaCategoryLabel(data.category) : "—"],
     ["Nama Penerimaan", data.name ?? "—"],
+    ...(data.km_donation
+      ? ([
+          ["Program KalyanaMitta", data.km_donation.program_group?.name ?? "(tanpa nama program)"],
+          ["Nama di KalyanaMitta", data.km_donation.name ?? "—"],
+        ] as BarisDetail[])
+      : []),
     ["Metode Penerimaan", METODE[data.method] ?? data.method],
     [
       "Masuk ke",
