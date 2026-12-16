@@ -101,7 +101,9 @@ export type StatementLine = {
 };
 
 export type SystemRow = {
-  type: string; // "penerimaan" | "pembayaran" | ...
+  // "penerimaan" | "pembayaran" | "petty_topup" | "km_settlement" |
+  // "jurnal_baris" (transfer antar rekening / jurnal manual)
+  type: string;
   id: number;
   date: string;
   name: string;
@@ -109,6 +111,8 @@ export type SystemRow = {
   direction: "masuk" | "keluar";
   matched: boolean;
   matched_line_id: number | null;
+  /** Dokumen periode sebelumnya yang belum tercocokkan, terbawa ke run ini. */
+  carried?: boolean;
 };
 
 export type MatchedPair = {

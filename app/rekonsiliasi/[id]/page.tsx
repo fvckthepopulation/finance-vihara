@@ -214,7 +214,7 @@ export default function RekonsiliasiRunPage() {
                   <div key={`${s.type}-${s.id}`} className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] text-km-ink-soft">{s.name}</p>
-                      <p className="text-[10px] text-km-ink-muted">{fmtTgl(s.date)}</p>
+                      <p className="text-[10px] text-km-ink-muted">{fmtTgl(s.date)}<Terbawa row={s} /></p>
                     </div>
                     <AmountText direction={s.direction} amount={s.amount} />
                   </div>
@@ -385,6 +385,19 @@ function AddLineBox({
   );
 }
 
+/** Penanda dokumen bulan lalu yang belum tercocokkan, terbawa ke run ini. */
+function Terbawa({ row }: { row: SystemRow }) {
+  if (!row.carried) return null;
+  return (
+    <span
+      className="ml-1.5 rounded bg-km-amber-soft px-1 py-px text-[9px] font-semibold text-km-amber-ink"
+      title="Transaksi periode sebelumnya yang belum ditemukan di rekening koran"
+    >
+      bulan lalu
+    </span>
+  );
+}
+
 // ============================================================================
 // Matched pair row (2 kolom sejajar)
 // ============================================================================
@@ -397,7 +410,7 @@ function MatchedRow({ pair }: { pair: MatchedPair }) {
       <div className="flex items-center justify-between gap-2 border-r border-km-border px-3 py-2">
         <div className="min-w-0">
           <p className="truncate text-[11px] text-km-ink-soft">{system.name}</p>
-          <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}</p>
+          <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}<Terbawa row={system} /></p>
         </div>
         <AmountText direction={system.direction} amount={system.amount} />
       </div>
@@ -546,7 +559,7 @@ function UnmatchedKoranRow({
                 <div className="min-w-0">
                   <p className="truncate text-[11px] text-km-ink">{c.system.name}</p>
                   <p className="text-[10px] text-km-ink-muted">
-                    {fmtTgl(c.system.date)} · {c.reasons.join(" · ")}
+                    {fmtTgl(c.system.date)}<Terbawa row={c.system} /> · {c.reasons.join(" · ")}
                   </p>
                 </div>
                 <div className="flex flex-shrink-0 items-center gap-1.5">

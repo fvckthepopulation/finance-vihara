@@ -18,6 +18,8 @@ export type JournalEntryRow = {
   /** Vihara asal jurnal; null untuk jurnal tingkat yayasan. */
   vihara?: { id: number; code: string; name: string } | null;
   reference?: string | null;
+  /** Jurnal pembuka saldo: ikut saldo rekening, tidak ikut rekonsiliasi bank. */
+  saldo_awal?: boolean;
   /**
    * Ringkasan transaksi sumber (null untuk jurnal manual). Diambil server
    * dari baris sumbernya, bukan dari teks deskripsi — supaya jurnal lama
@@ -47,6 +49,8 @@ export type JournalEntryRow = {
   lines?: {
     id: number;
     account_code: string;
+    bank_account_id?: number | null;
+    bank_account?: { id: number; bank_name: string; account_number: string | null } | null;
     debit: string;
     credit: string;
     description?: string | null;
@@ -58,6 +62,9 @@ export type JournalEntryDetail = JournalEntryRow & {
   lines: {
     id: number;
     account_code: string;
+    /** Rekening fisik, untuk baris akun bank. */
+    bank_account_id?: number | null;
+    bank_account?: { id: number; bank_name: string; account_number: string | null } | null;
     debit: string;
     credit: string;
     description: string | null;
@@ -68,6 +75,8 @@ export type JournalEntryDetail = JournalEntryRow & {
 // reference_type → label for the "Sumber" column/filter.
 export const JOURNAL_SOURCE_LABEL: Record<string, string> = {
   manual: "Manual",
+  transfer_rekening: "Transfer Rekening",
+  setoran_tunai: "Setoran Tunai",
   pembayaran: "Pembayaran",
   penerimaan: "Penerimaan",
   invoice: "AP Invoice",
@@ -135,8 +144,12 @@ export type CreateJournalEntryPayload = {
   reference?: string;
   /** true = langsung posting (butuh journal.approve), false/kosong = draft (FV-68). */
   posting?: boolean;
+  /** Jurnal pembuka saldo — tidak ikut rekonsiliasi bank. */
+  saldo_awal?: boolean;
   lines: {
     account_code: string;
+    /** Wajib untuk akun bank yang dipakai lebih dari satu rekening. */
+    bank_account_id?: number;
     debit: number;
     credit: number;
     description?: string;

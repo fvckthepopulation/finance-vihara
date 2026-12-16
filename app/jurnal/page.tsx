@@ -12,6 +12,7 @@ import { fmtTanggal } from "@/lib/tanggal";
 import { Modal } from "@/components/Modal";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { CoaAccount, listCoa } from "@/lib/coa";
+import { bankBrand, listViharaBankAccounts, ViharaBankAccount } from "@/lib/kasBank";
 import {
   CreateJournalEntryPayload,
   JOURNAL_SOURCE_LABEL,
@@ -495,12 +496,14 @@ export default function JurnalPage() {
 
 type LineDraft = {
   account_code: string;
+  /** Rekening fisik untuk baris akun bank ("" = belum dipilih). */
+  bank_account_id: string;
   debit: string;
   credit: string;
   description: string;
 };
 
-const blankLine = (): LineDraft => ({ account_code: "", debit: "", credit: "", description: "" });
+const blankLine = (): LineDraft => ({ account_code: "", bank_account_id: "", debit: "", credit: "", description: "" });
 
 function ManualJournalForm({
   accounts, editId, canPost, onClose, onSaved,
@@ -522,6 +525,8 @@ function ManualJournalForm({
   const [description, setDescription] = useState("");
   const [reference, setReference] = useState("");
   const [lines, setLines] = useState<LineDraft[]>([blankLine(), blankLine()]);
+  const [saldoAwal, setSaldoAwal] = useState(false);
+  const [rekening, setRekening] = useState<ViharaBankAccount[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -529,6 +534,32 @@ function ManualJournalForm({
     () => accounts.filter((a) => a.active && !a.is_header).sort((a, b) => a.code.localeCompare(b.code)),
     [accounts],
   );
+
+  // Rekening bank yang boleh dipakai organisasi terpilih. Baris yang memakai
+  // akun salah satu rekening ini wajib menyebut rekeningnya, supaya mutasinya
+  // muncul di rekonsiliasi & saldo rekening yang benar.
+  useEffect(() => {
+    if (!scope.viharaId) {
+      setRekening([]);
+      return;
+    }
+    let alive = true;
+    listViharaBankAccounts(scope.viharaId, "bank")
+      .then((list) => alive && setRekening(list.filter((b) => b.active && b.entity_id === scope.entityId)))
+      .catch(() => alive && setRekening([]));
+    return () => {
+      alive = false;
+    };
+  }, [scope.viharaId, scope.entityId]);
+
+  const rekeningUntuk = (akun: string) => rekening.filter((b) => b.coa_account_code === akun);
+  /** Rekening baris: pilihan user, atau satu-satunya rekening akun itu. */
+  const rekeningBaris = (l: LineDraft): string => {
+    const opsi = rekeningUntuk(l.account_code);
+    if (opsi.length === 0) return "";
+    if (l.bank_account_id && opsi.some((b) => String(b.id) === l.bank_account_id)) return l.bank_account_id;
+    return opsi.length === 1 ? String(opsi[0].id) : "";
+  };
 
   // Mode ubah: isi form dari jurnal yang tersimpan.
   useEffect(() => {
@@ -541,9 +572,11 @@ function ManualJournalForm({
         setEntryDate(String(je.entry_date).slice(0, 10));
         setDescription(je.description ?? "");
         setReference(je.reference ?? "");
+        setSaldoAwal(Boolean(je.saldo_awal));
         setLines(
           je.lines.map((l) => ({
             account_code: l.account_code,
+            bank_account_id: l.bank_account_id != null ? String(l.bank_account_id) : "",
             debit: Number(l.debit) > 0 ? String(Number(l.debit)) : "",
             credit: Number(l.credit) > 0 ? String(Number(l.credit)) : "",
             description: l.description ?? "",
@@ -573,6 +606,8 @@ function ManualJournalForm({
     if (!scope.entityId) { setError("Pilih yayasan dulu."); return; }
     if (!scope.viharaId) { setError("Pilih organisasi dulu."); return; }
     if (!balanced) { setError("Jurnal belum balance / total 0."); return; }
+    const tanpaRekening = lines.findIndex((l) => rekeningUntuk(l.account_code).length > 0 && !rekeningBaris(l));
+    if (tanpaRekening >= 0) { setError(`Baris ${tanpaRekening + 1}: pilih rekeningnya.`); return; }
     const posting = postingRef.current;
     postingRef.current = false;
     if (posting) {
@@ -596,8 +631,10 @@ function ManualJournalForm({
         entry_date: entryDate,
         description: description.trim(),
         reference: reference.trim() || undefined,
+        saldo_awal: saldoAwal,
         lines: lines.map((l) => ({
           account_code: l.account_code,
+          bank_account_id: rekeningBaris(l) ? Number(rekeningBaris(l)) : undefined,
           debit: Number(l.debit) || 0,
           credit: Number(l.credit) || 0,
           description: l.description.trim() || undefined,
@@ -670,6 +707,22 @@ function ManualJournalForm({
               placeholder="cth: Reklasifikasi salah catat MDR Maret" />
           </Field>
 
+          <label className="flex items-start gap-2 text-[12px] text-km-ink">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={saldoAwal}
+              onChange={(e) => setSaldoAwal(e.target.checked)}
+              data-testid="je-saldo-awal"
+            />
+            <span>
+              Jurnal saldo awal
+              <span className="block text-[11px] text-km-ink-muted">
+                Ikut saldo rekening, tetapi tidak muncul di rekonsiliasi bank karena bukan mutasi rekening koran.
+              </span>
+            </span>
+          </label>
+
           <div className="rounded-lg border border-km-border">
             <div className="flex items-center justify-between border-b border-km-border bg-km-panel-soft px-3 py-2">
               <p className="text-[12px] font-medium text-km-ink">Lines</p>
@@ -697,6 +750,23 @@ function ManualJournalForm({
                           <option key={a.code} value={a.code}>{a.code} · {a.name}</option>
                         ))}
                       </Select>
+                      {rekeningUntuk(l.account_code).length > 0 && (
+                        <Select
+                          required
+                          className="mt-1"
+                          aria-label={`Rekening baris ${i + 1}`}
+                          data-testid={`je-rekening-${i}`}
+                          value={rekeningBaris(l)}
+                          onChange={(e) => update(i, "bank_account_id", e.target.value)}
+                        >
+                          <option value="">— Pilih rekening —</option>
+                          {rekeningUntuk(l.account_code).map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {bankBrand(b.bank_name)} — {b.account_number ?? "—"}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
                     </Td>
                     <Td>
                       <Input value={l.description} onChange={(e) => update(i, "description", e.target.value)} placeholder="opsional" />
@@ -811,7 +881,10 @@ function ViewJournalModal({ id, onClose }: { id: number; onClose: () => void }) 
                 {entry.reference && (
                   <div className="col-span-2"><span className="text-km-ink-muted">Reference:</span> {entry.reference}</div>
                 )}
-                <div><span className="text-km-ink-muted">Status:</span> {entry.status}</div>
+                <div>
+                  <span className="text-km-ink-muted">Status:</span> {entry.status}
+                  {entry.saldo_awal && <span className="ml-1.5 text-km-ink-muted">· saldo awal</span>}
+                </div>
                 <div><span className="text-km-ink-muted">Total:</span> {fmtRp(entry.total_debit)}</div>
               </div>
               <table className="w-full text-[12px]">
@@ -826,7 +899,14 @@ function ViewJournalModal({ id, onClose }: { id: number; onClose: () => void }) 
                 <tbody>
                   {entry.lines.map((l) => (
                     <tr key={l.id} className="border-t border-km-border">
-                      <Td className="kode">{l.account_code}<br /><span className="text-[10.5px] text-km-ink-muted">{l.account?.name}</span></Td>
+                      <Td className="kode">
+                        {l.account_code}<br /><span className="text-[10.5px] text-km-ink-muted">{l.account?.name}</span>
+                        {l.bank_account && (
+                          <span className="block text-[10.5px] text-km-ink-muted">
+                            Rekening {bankBrand(l.bank_account.bank_name)} — {l.bank_account.account_number ?? "—"}
+                          </span>
+                        )}
+                      </Td>
                       <Td>{l.description ?? "—"}</Td>
                       <Td className="whitespace-nowrap text-right tabular-nums">{Number(l.debit) > 0 ? fmtRp(l.debit) : "—"}</Td>
                       <Td className="whitespace-nowrap text-right tabular-nums">{Number(l.credit) > 0 ? fmtRp(l.credit) : "—"}</Td>
