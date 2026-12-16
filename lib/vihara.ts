@@ -19,6 +19,8 @@ export type Vihara = {
   bank_account_holder: string | null;
   npwp: string | null;
   active: boolean;
+  /** Unit Umum/Pusat yayasan — dibuat otomatis, bukan organisasi KM. */
+  is_umum?: boolean;
   verified_at: string | null;
   verified_by_user_id: number | null;
   verified_by?: { id: number; name: string; email: string } | null;
