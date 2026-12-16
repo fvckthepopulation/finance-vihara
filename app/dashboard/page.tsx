@@ -281,7 +281,7 @@ export default function DashboardPage() {
                 <ChannelBox
                   icon="🌐"
                   label="Donasi via Platform"
-                  href={`/donasi-km?mode=${mode}&year=${year}${mode === "bulan" ? `&month=${month}` : ""}`}
+                  href={`/dana?tampilan=km&mode=${mode}&year=${year}${mode === "bulan" ? `&month=${month}` : ""}`}
                   sub={
                     (ch?.platform.count ?? 0) > 0
                       ? `${ch?.platform.count} transaksi`
