@@ -114,9 +114,9 @@ export default function DaftarPengeluaranPage() {
           <Field label="Sampai tanggal">
             <TanggalInput data-testid="filter-sampai" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
           </Field>
-          <Field label="Vihara">
+          <Field label="Organisasi">
             <Select data-testid="filter-vihara" value={f.vihara} onChange={(e) => setF({ ...f, vihara: e.target.value })}>
-              <option value="">Semua vihara</option>
+              <option value="">Semua organisasi</option>
               {viharas.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
@@ -173,7 +173,7 @@ export default function DaftarPengeluaranPage() {
                 {/* FV-40 — nomor transaksi di kolom pertama, bisa diklik. */}
                 <Th>No. Transaksi</Th>
                 <Th>Tanggal</Th>
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Nama Pengeluaran</Th>
                 <Th>Kategori Biaya</Th>
                 <Th>Rekening</Th>

@@ -38,7 +38,7 @@ const MODUL: ModulTransaksi<Pembayaran> = {
   tolak: (id, alasan) => rejectPembayaran(id, alasan),
   baris: (data): BarisDetail[] => [
     ["Yayasan", data.entity?.legal_name ?? "—"],
-    ["Vihara", data.vihara?.name ?? "—"],
+    ["Organisasi", data.vihara?.name ?? "—"],
     ["Tanggal", fmtTanggal(data.date)],
     ["Jumlah", fmtRp(data.amount)],
     ["Kategori Biaya", data.category ? danaCategoryLabel(data.category) : "—"],

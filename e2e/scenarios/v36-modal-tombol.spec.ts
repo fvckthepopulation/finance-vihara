@@ -68,7 +68,7 @@ test.describe("v36 tombol modal", () => {
     await page.getByRole("button", { name: /baru|tambah/i }).first().click();
 
     // Tingkat "vihara" memunculkan daftar centang vihara — isi modal memanjang.
-    const scope = page.locator("select").filter({ hasText: "Vihara" }).last();
+    const scope = page.locator("select").filter({ hasText: "Organisasi" }).last();
     if (await scope.count()) {
       await scope.selectOption("vihara").catch(() => {});
     }
@@ -88,7 +88,7 @@ test.describe("v36 tombol modal", () => {
   for (const kasus of [
     { url: "/admin/coa", tombolBuka: /Akun baru/i, nama: "COA" },
     { url: "/admin/entities", tombolBuka: /Yayasan baru/i, nama: "Yayasan" },
-    { url: "/admin/vihara", tombolBuka: /Vihara baru/i, nama: "Vihara" },
+    { url: "/admin/vihara", tombolBuka: /Organisasi baru/i, nama: "Organisasi" },
   ]) {
     test(`${kasus.nama}: tombol modal terjangkau di layar pendek`, async ({ page }) => {
       await login(page, "admin");

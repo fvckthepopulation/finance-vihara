@@ -310,7 +310,7 @@ export default function JurnalPage() {
               <tr>
                 <Th>Tanggal</Th>
                 <Th>Sumber</Th>
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Deskripsi</Th>
                 <Th>Akun (COA)</Th>
                 <Th className="whitespace-nowrap text-right">Debit</Th>
@@ -571,7 +571,7 @@ function ManualJournalForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!scope.entityId) { setError("Pilih yayasan dulu."); return; }
-    if (!scope.viharaId) { setError("Pilih vihara dulu."); return; }
+    if (!scope.viharaId) { setError("Pilih organisasi dulu."); return; }
     if (!balanced) { setError("Jurnal belum balance / total 0."); return; }
     const posting = postingRef.current;
     postingRef.current = false;

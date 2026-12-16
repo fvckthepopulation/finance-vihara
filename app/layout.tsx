@@ -18,9 +18,9 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vihara Finance",
+  title: "Finance Organisasi",
   description:
-    "Modul keuangan vihara — pencatatan penerimaan, pengeluaran, kas & bank, dan laporan ISAK 35",
+    "Modul keuangan organisasi — pencatatan penerimaan, pengeluaran, kas & bank, dan laporan ISAK 35",
 };
 
 export default function RootLayout({

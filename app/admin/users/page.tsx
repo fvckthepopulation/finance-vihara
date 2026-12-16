@@ -250,7 +250,7 @@ function UserForm({
     setError(null);
 
     if (scopeType === "vihara" && viharaIds.length === 0) {
-      setError("Pilih minimal satu vihara untuk akses tingkat vihara.");
+      setError("Pilih minimal satu organisasi untuk akses tingkat organisasi.");
       return;
     }
     if (scopeType === "entity" && !entityId) {
@@ -337,9 +337,9 @@ function UserForm({
                 value={scopeType}
                 onChange={(e) => setScopeType(e.target.value as ScopeType)}
               >
-                <option value="global">Global — semua yayasan &amp; semua vihara</option>
-                <option value="entity">Yayasan — semua vihara di satu yayasan</option>
-                <option value="vihara">Vihara — hanya vihara terpilih</option>
+                <option value="global">Global — semua yayasan &amp; semua organisasi</option>
+                <option value="entity">Yayasan — semua organisasi di satu yayasan</option>
+                <option value="vihara">Organisasi — hanya organisasi terpilih</option>
               </Select>
             </Field>
 
@@ -365,14 +365,14 @@ function UserForm({
             )}
 
             {scopeType === "vihara" && (
-              <Field label="Vihara (boleh lebih dari satu)">
+              <Field label="Organisasi (boleh lebih dari satu)">
                 <div
                   data-testid="scope-viharas"
                   className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-km-border bg-km-panel p-2"
                 >
                   {viharaOptions.length === 0 && (
                     <p className="px-1 py-2 text-[11px] text-km-ink-muted">
-                      Tidak ada vihara pada yayasan ini.
+                      Tidak ada organisasi pada yayasan ini.
                     </p>
                   )}
                   {viharaOptions.map((v) => (
@@ -392,7 +392,7 @@ function UserForm({
                   ))}
                 </div>
                 <p className="mt-1 text-[11px] text-km-ink-muted">
-                  Vihara yang tidak dicentang tidak akan terlihat sama sekali oleh
+                  Organisasi yang tidak dicentang tidak akan terlihat sama sekali oleh
                   pengguna ini.
                 </p>
               </Field>
@@ -431,7 +431,7 @@ function ScopeCell({ user }: { user: AdminUser }) {
   }
   return (
     <span data-testid="scope-badge" className="text-[11px]">
-      <Badge tone="neutral" className="mr-1">Vihara</Badge>
+      <Badge tone="neutral" className="mr-1">Organisasi</Badge>
       <span className="text-km-ink-muted">
         {user.viharas.length === 0
           ? "belum ditugaskan"

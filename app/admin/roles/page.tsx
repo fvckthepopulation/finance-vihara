@@ -316,7 +316,7 @@ function RoleEditor({
             </Field>
             <p className="mt-2 text-[11px] text-km-ink-muted">
               Role menentukan <strong>apa</strong> yang boleh dilakukan. Cakupan
-              yayasan/vihara ditentukan terpisah saat membuat pengguna, dan role
+              yayasan/organisasi ditentukan terpisah saat membuat pengguna, dan role
               baru mulai dengan cakupan teraman (satu vihara).
             </p>
           </div>

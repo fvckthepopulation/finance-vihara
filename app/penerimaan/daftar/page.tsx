@@ -141,13 +141,13 @@ export default function DaftarPenerimaanPage() {
               onChange={(e) => setF({ ...f, to: e.target.value })}
             />
           </Field>
-          <Field label="Vihara">
+          <Field label="Organisasi">
             <Select
               data-testid="filter-vihara"
               value={f.vihara}
               onChange={(e) => setF({ ...f, vihara: e.target.value })}
             >
-              <option value="">Semua vihara</option>
+              <option value="">Semua organisasi</option>
               {viharas.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
@@ -224,7 +224,7 @@ export default function DaftarPenerimaanPage() {
               <tr>
                 <Th>No. Transaksi</Th>
                 <Th>Tanggal</Th>
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Nama Penerimaan</Th>
                 <Th>Donatur / Sumber</Th>
                 <Th>Kategori Dana</Th>

@@ -241,7 +241,7 @@ export default function DashboardPage() {
   return (
     <AppShell
       title="Dashboard"
-      subtitle="Ringkasan keuangan vihara"
+      subtitle="Ringkasan keuangan organisasi"
       actions={periodSelector}
     >
       {error && (

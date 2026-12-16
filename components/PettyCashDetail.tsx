@@ -143,7 +143,7 @@ export function PettyCashDetail({
         ["Tipe", topup ? "Pengisian" : "Penggunaan"],
         ["Status", STATUS[data.status ?? ""] ?? data.status ?? "—"],
         ["Tanggal", fmtTanggal((data.movement_date ?? data.date ?? "").slice(0, 10))],
-        ["Vihara", data.vihara?.name ?? "—"],
+        ["Organisasi", data.vihara?.name ?? "—"],
         ["PIC", data.pic?.name ?? data.pic_name ?? "—"],
         ["Jumlah", fmtRp(data.amount)],
         ...(topup

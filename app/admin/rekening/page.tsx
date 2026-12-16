@@ -119,7 +119,7 @@ export default function MasterRekeningPage_() {
   const rows = res?.data ?? [];
 
   return (
-    <AppShell title="Master Rekening" subtitle="Rekening bank & kas tunai per vihara">
+    <AppShell title="Master Rekening" subtitle="Rekening bank & kas tunai per organisasi">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
       {error && (
         <p className="mb-3 whitespace-pre-line rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink">
@@ -137,13 +137,13 @@ export default function MasterRekeningPage_() {
               onChange={(e) => setF({ ...f, cari: e.target.value })}
             />
           </Field>
-          <Field label="Vihara">
+          <Field label="Organisasi">
             <Select
               data-testid="filter-vihara"
               value={f.vihara}
               onChange={(e) => setF({ ...f, vihara: e.target.value })}
             >
-              <option value="">Semua vihara</option>
+              <option value="">Semua organisasi</option>
               {viharas.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
@@ -196,7 +196,7 @@ export default function MasterRekeningPage_() {
             <thead className="bg-km-bg">
               <tr>
                 <Th>Yayasan</Th>
-                <Th>Vihara Pengguna</Th>
+                <Th>Organisasi Pengguna</Th>
                 <Th>Jenis</Th>
                 <Th>Nama Bank / Kas</Th>
                 <Th>No. Rekening</Th>
@@ -232,7 +232,7 @@ export default function MasterRekeningPage_() {
                     <Td className="text-[11px]">
                       {/* Kosong = seluruh vihara yayasan itu (FV-36). */}
                       {b.vihara_names.length === 0 ? (
-                        <span className="text-km-ink-muted">Semua vihara</span>
+                        <span className="text-km-ink-muted">Semua organisasi</span>
                       ) : (
                         b.vihara_names.join(", ")
                       )}
@@ -421,7 +421,7 @@ function RekeningForm({
         </p>
       )}
       <div className="grid grid-cols-1 gap-2.5">
-        <Field label="Yayasan pemilik *" hint="Rekening dibuka atas nama yayasan dan dipakai bersama vihara-viharanya.">
+        <Field label="Yayasan pemilik *" hint="Rekening dibuka atas nama yayasan dan dipakai bersama organisasi-organisasinya.">
           <Select
             required
             data-testid="rekening-yayasan"
@@ -441,8 +441,8 @@ function RekeningForm({
           </Select>
         </Field>
         <Field
-          label="Vihara pengguna"
-          hint="Kosongkan bila seluruh vihara yayasan ini boleh memakainya. Centang hanya bila rekening ini memang khusus."
+          label="Organisasi pengguna"
+          hint="Kosongkan bila seluruh organisasi yayasan ini boleh memakainya. Centang hanya bila rekening ini memang khusus."
         >
           <div
             data-testid="rekening-vihara-pengguna"
@@ -469,7 +469,7 @@ function RekeningForm({
             )}
             {viharaIds.length === 0 && viharaYayasan.length > 0 && (
               <p className="pt-1 text-[11px] text-km-ink-muted">
-                Tidak ada yang dicentang — berlaku untuk semua vihara yayasan ini.
+                Tidak ada yang dicentang — berlaku untuk semua organisasi yayasan ini.
               </p>
             )}
           </div>
@@ -492,7 +492,7 @@ function RekeningForm({
           <Input
             required
             data-testid="rekening-nama-bank"
-            placeholder={bank ? "Bank BCA" : "Kas Tunai Vihara"}
+            placeholder={bank ? "Bank BCA" : "Kas Tunai Organisasi"}
             value={namaBank}
             onChange={(e) => setNamaBank(e.target.value)}
           />

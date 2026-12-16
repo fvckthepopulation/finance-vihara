@@ -35,7 +35,7 @@ export function BrandLogo({
       <div
         className={`flex items-center justify-center ${rounded} bg-km-accent text-km-accent-soft font-semibold ${className}`}
         style={{ width: size, height: size, fontSize: Math.round(size * 0.6) }}
-        aria-label="Vihara Finance"
+        aria-label="Finance Organisasi"
       >
         ☸
       </div>
@@ -46,7 +46,7 @@ export function BrandLogo({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
-      alt="Vihara Finance"
+      alt="Finance Organisasi"
       width={size}
       height={size}
       className={`${rounded} object-contain ${className}`}

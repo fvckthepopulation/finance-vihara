@@ -307,15 +307,15 @@ export default function CetakPage() {
                 ))}
               </Select>
             </Field>
-            <Field label="Filter Vihara">
+            <Field label="Filter Organisasi">
               <Select
                 value={viharaId ?? ""}
                 disabled={viharaLocked}
                 data-testid="cetak-vihara"
-                aria-label="Filter vihara"
+                aria-label="Filter organisasi"
                 onChange={(e) => setViharaId(e.target.value ? Number(e.target.value) : null)}
               >
-                <option value="">Semua vihara</option>
+                <option value="">Semua organisasi</option>
                 {viharaPilihan.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}

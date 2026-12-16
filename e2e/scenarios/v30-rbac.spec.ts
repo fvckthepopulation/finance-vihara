@@ -23,20 +23,20 @@ test.describe("v30 rbac", () => {
     await expect(nav.getByText("Input Penerimaan", { exact: true })).toBeVisible();
 
     // Chip vihara statis di topbar (bukan select).
-    await expect(page.getByLabel("Pilih vihara")).toHaveCount(0);
+    await expect(page.getByLabel("Pilih organisasi")).toHaveCount(0);
     const chip = page.locator("header span").filter({ hasText: /Vipassan|Vihara #/ });
     await expect(chip.first()).toBeVisible({ timeout: 10_000 });
 
     // Form penerimaan terbuka dengan field aktif.
     await page.goto("/penerimaan");
-    await expect(page.getByText("Pilih vihara dulu di header")).toHaveCount(0);
+    await expect(page.getByText("Pilih organisasi dulu di header")).toHaveCount(0);
     await expect(page.getByLabel("Jumlah (Rp) *")).toBeEnabled();
     await expect(page.getByLabel("Kategori Dana *")).toBeEnabled();
     // Vihara terisi sendiri karena bendahara hanya memegang satu.
     await expect(page.getByTestId("form-vihara")).not.toHaveValue("");
     // Simpan sengaja masih tertahan sampai Jumlah diisi (penahan FV-9);
     // yang diuji di sini: tidak ada lagi blokir "pilih vihara dulu".
-    await expect(page.getByText("Pilih yayasan dan vihara dulu")).toHaveCount(0);
+    await expect(page.getByText("Pilih yayasan dan organisasi dulu")).toHaveCount(0);
     await page.getByLabel("Jumlah (Rp) *").fill("10000");
 
     // bendahara adalah PENCATAT: punya penerimaan.create tanpa

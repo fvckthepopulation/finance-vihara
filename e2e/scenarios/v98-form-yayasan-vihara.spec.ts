@@ -75,7 +75,7 @@ test.describe("v98 form yayasan-vihara", () => {
         el?.closest("label")?.querySelector("span")?.textContent ?? "";
       const semua = [...document.querySelectorAll("select,input")];
       const idx = (t: string) => semua.findIndex((el) => label(el).startsWith(t));
-      return { yayasan: idx("Yayasan"), vihara: idx("Vihara"), tanggal: idx("Tanggal") };
+      return { yayasan: idx("Yayasan"), vihara: idx("Organisasi"), tanggal: idx("Tanggal") };
     });
     expect(urutan.yayasan).toBeLessThan(urutan.tanggal);
     expect(urutan.vihara).toBeLessThan(urutan.tanggal);
@@ -88,12 +88,12 @@ test.describe("v98 form yayasan-vihara", () => {
     // Vihara belum dipilih → simpan tertahan, alasannya tampil.
     await expect(vihara).toHaveValue("");
     await expect(page.getByTestId("tombol-ajukan")).toBeDisabled();
-    await expect(page.getByText("Pilih yayasan dan vihara dulu")).toBeVisible();
+    await expect(page.getByText("Pilih yayasan dan organisasi dulu")).toBeVisible();
 
     // Begitu vihara dipilih, penahan YANG INI lepas. (Rekening sumber masih
     // menahan — itu kewajiban terpisah, diuji di v11.)
     await vihara.selectOption(String(viharaYdi.VVG));
-    await expect(page.getByText("Pilih yayasan dan vihara dulu")).toHaveCount(0);
+    await expect(page.getByText("Pilih yayasan dan organisasi dulu")).toHaveCount(0);
 
     const rekening = page.getByTestId("form-rekening");
     await expect
@@ -210,7 +210,7 @@ test.describe("v98 form yayasan-vihara", () => {
 
     // Header sengaja diarahkan ke vihara LAIN.
     await page.goto("/dashboard");
-    await page.getByLabel("Pilih vihara").selectOption(String(viharaYdi.VBM));
+    await page.getByLabel("Pilih organisasi").selectOption(String(viharaYdi.VBM));
 
     await page.goto("/pembayaran");
     const fYayasan = page.getByTestId("form-yayasan");
