@@ -251,11 +251,11 @@ export async function exportKonsolidasiExcel(opts: {
   addRows(ws4, s4);
 
   // ── Sheet 5: Perbandingan Vihara ──
-  const ws5 = wb.addWorksheet("5. Perbandingan Vihara");
+  const ws5 = wb.addWorksheet("5. Perbandingan Organisasi");
   ws5.columns = [{ width: 35 }, { width: 12 }, ...Array(8).fill({ width: 16 })];
   const s5: Cell[][] = [
     [org], ["PERBANDINGAN KEUANGAN ANTAR VIHARA"], [`Periode: ${periodeLabel}`], [],
-    ["Vihara", "Kota", "Pendapatan TP", "Pendapatan DP", "Total Pendapatan", "Total Beban", "Kenaikan Aset Neto", "Kas & Bank", "Piutang PG", "Total Aset"],
+    ["Organisasi", "Kota", "Pendapatan TP", "Pendapatan DP", "Total Pendapatan", "Total Beban", "Kenaikan Aset Neto", "Kas & Bank", "Piutang PG", "Total Aset"],
     ...VD.map((v): Cell[] => [
       v.vihara.name,
       v.vihara.kota ?? "",

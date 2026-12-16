@@ -748,7 +748,7 @@ function TabelNama({
                     )}
                   </Td>
                   <Td className="whitespace-nowrap text-[11px] text-km-ink-soft">
-                    {n.vihara_name ?? "Semua vihara"}
+                    {n.vihara_name ?? "Semua organisasi"}
                   </Td>
                   <Td>
                     {n.active ? <Badge tone="success">Aktif</Badge> : <Badge tone="neutral">Nonaktif</Badge>}

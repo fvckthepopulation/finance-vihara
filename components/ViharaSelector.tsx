@@ -54,9 +54,9 @@ export function ViharaSelector() {
       value={viharaId ?? ""}
       onChange={(e) => setViharaId(e.target.value ? Number(e.target.value) : null)}
       className="max-w-[180px] rounded-lg border border-km-border-strong bg-km-panel px-2 py-1.5 text-[12px] text-km-ink"
-      aria-label="Pilih vihara"
+      aria-label="Pilih organisasi"
     >
-      <option value="">Semua Vihara</option>
+      <option value="">Semua Organisasi</option>
       {options.map((v) => (
         <option key={v.id} value={v.id}>
           {v.name}

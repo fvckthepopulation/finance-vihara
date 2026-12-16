@@ -339,7 +339,7 @@ const SECTIONS: NavSection[] = [
       },
       {
         href: "/admin/vihara",
-        label: "Vihara",
+        label: "Organisasi",
         permission: "masters.view",
         icon: (
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -536,7 +536,7 @@ export function AppShell({ children, title, subtitle, actions }: Props) {
     <div className="flex items-center gap-2 border-b border-km-border px-4 pb-4 pt-4 md:pt-0">
       <BrandLogo size={32} />
       <div className="leading-tight">
-        <p className="text-[13px] font-medium text-km-ink">Vihara Finance</p>
+        <p className="text-[13px] font-medium text-km-ink">Finance Organisasi</p>
         <p className="text-[10px] text-km-ink-muted">Modul Keuangan · v{APP_VERSION}</p>
       </div>
     </div>
@@ -568,7 +568,7 @@ export function AppShell({ children, title, subtitle, actions }: Props) {
             <div className="flex items-center gap-2">
               <BrandLogo size={32} />
               <div className="leading-tight">
-                <p className="text-[13px] font-medium text-km-ink">Vihara Finance</p>
+                <p className="text-[13px] font-medium text-km-ink">Finance Organisasi</p>
                 <p className="text-[10px] text-km-ink-muted">Modul Keuangan · v{APP_VERSION}</p>
               </div>
             </div>

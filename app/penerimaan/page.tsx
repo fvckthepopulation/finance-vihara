@@ -264,7 +264,7 @@ function IsiPenerimaan() {
       return;
     }
     if (scope.viharaId == null) {
-      setError("Vihara wajib dipilih.");
+      setError("Organisasi wajib dipilih.");
       return;
     }
     // Nama wajib untuk yang diajukan/diposting (FV-79), bila kategorinya
@@ -346,7 +346,7 @@ function IsiPenerimaan() {
       subtitle={
         draftKode
           ? "Melanjutkan draft — nomor transaksinya tetap"
-          : "Catat dana masuk ke vihara"
+          : "Catat dana masuk ke organisasi"
       }
     >
       {toast && <Toast message={toast} tone="success" onClose={() => setToast(null)} />}
@@ -357,8 +357,8 @@ function IsiPenerimaan() {
             title={draftKode ? `Ubah Draft ${draftKode}` : "Input Penerimaan Dana"}
             subtitle={
               draftKode
-                ? "Yayasan dan Vihara draft tidak bisa dipindah"
-                : "Pilih yayasan dan vihara terlebih dahulu"
+                ? "Yayasan dan Organisasi draft tidak bisa dipindah"
+                : "Pilih yayasan dan organisasi terlebih dahulu"
             }
           />
           <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-2">
@@ -414,7 +414,7 @@ function IsiPenerimaan() {
               >
                 <option value="">
                   {viharaId == null
-                    ? "— Pilih vihara dulu —"
+                    ? "— Pilih organisasi dulu —"
                     : !category
                       ? "— Pilih kategori dana dulu —"
                       : namesLoading
@@ -444,7 +444,7 @@ function IsiPenerimaan() {
                 label="Rekening Tujuan *"
                 hint={
                   viharaId == null
-                    ? "Pilih vihara dulu — pilihan rekening mengikuti yayasannya."
+                    ? "Pilih organisasi dulu — pilihan rekening mengikuti yayasannya."
                     : undefined
                 }
               >
@@ -538,7 +538,7 @@ function IsiPenerimaan() {
             {(needVihara || needRekening || needJumlah) && (
               <span className="mr-auto text-[11px] font-medium text-km-amber-ink">
                 {needVihara
-                  ? "Pilih yayasan dan vihara dulu"
+                  ? "Pilih yayasan dan organisasi dulu"
                   : needRekening
                     ? /* Draft boleh tanpa rekening; yang naik ke persetujuan tidak. */
                       "Pilih rekening tujuan dulu"
@@ -639,7 +639,7 @@ function IsiPenerimaan() {
               <tr>
                 <Th>No. Transaksi</Th>
                 <Th>Tanggal</Th>
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Nama Penerimaan</Th>
                 <Th>Kategori Dana</Th>
                 <Th>Metode</Th>

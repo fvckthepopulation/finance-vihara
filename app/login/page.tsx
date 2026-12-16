@@ -37,7 +37,7 @@ export default function LoginPage() {
         <div className="mb-5 flex items-center gap-2">
           <BrandLogo size={36} />
           <div>
-            <h1 className="text-[17px] font-medium text-km-ink leading-tight">Vihara Finance</h1>
+            <h1 className="text-[17px] font-medium text-km-ink leading-tight">Finance Organisasi</h1>
             <p className="text-[11px] text-km-ink-muted">Modul Keuangan — masuk ke akun internal</p>
           </div>
         </div>

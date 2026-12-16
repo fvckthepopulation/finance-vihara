@@ -59,8 +59,8 @@ export default function AdminViharaPage() {
 
   async function handleVerify(v: Vihara) {
     const ya = await dialog.confirm({
-      title: `Verifikasi vihara "${v.name}"`,
-      message: "Setelah terverifikasi, vihara bisa menerima settlement.",
+      title: `Verifikasi organisasi "${v.name}"`,
+      message: "Setelah terverifikasi, organisasi bisa menerima settlement.",
       confirmLabel: "Verifikasi",
       tone: "primary",
       action: () => verifyVihara(v.id),
@@ -70,8 +70,8 @@ export default function AdminViharaPage() {
 
   async function handleDelete(v: Vihara) {
     const ya = await dialog.confirm({
-      title: `Hapus vihara "${v.name}"`,
-      message: "Penghapusan akan ditolak jika vihara sudah memiliki donasi. Tindakan ini tidak bisa dibatalkan.",
+      title: `Hapus organisasi "${v.name}"`,
+      message: "Penghapusan akan ditolak jika organisasi sudah memiliki donasi. Tindakan ini tidak bisa dibatalkan.",
       confirmLabel: "Hapus",
       tone: "danger",
       action: () => deleteVihara(v.id),
@@ -85,12 +85,12 @@ export default function AdminViharaPage() {
 
   return (
     <AppShell
-      title="Admin — Vihara"
-      subtitle="Master vihara penerima donasi."
+      title="Admin — Organisasi"
+      subtitle="Master organisasi penerima donasi."
       actions={
         canManage && (
           <Button variant="primary" onClick={() => setForm("new")}>
-            + Vihara baru
+            + Organisasi baru
           </Button>
         )
       }
@@ -111,7 +111,7 @@ export default function AdminViharaPage() {
             className="min-w-48 max-w-xs"
           />
           <p className="ml-auto text-[11px] text-km-ink-muted">
-            {loading ? "Memuat…" : `${rows.length} vihara`}
+            {loading ? "Memuat…" : `${rows.length} organisasi`}
           </p>
         </div>
 
@@ -130,7 +130,7 @@ export default function AdminViharaPage() {
             {!loading && rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-8 text-center text-km-ink-muted">
-                  {search ? "Data tidak ditemukan" : "Belum ada vihara."}
+                  {search ? "Data tidak ditemukan" : "Belum ada organisasi."}
                 </td>
               </tr>
             )}
@@ -300,7 +300,7 @@ function BankAccountSection({
         <p className="py-2 text-[11px] text-km-ink-muted">Memuat…</p>
       ) : items.length === 0 ? (
         <p className="py-2 text-[11px] text-km-ink-muted">
-          Belum ada rekening yayasan yang bisa dipakai vihara ini.
+          Belum ada rekening yayasan yang bisa dipakai organisasi ini.
         </p>
       ) : (
         <ul className="space-y-1">
@@ -521,7 +521,7 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
 
   return (
     <Modal
-      title={item ? `Edit ${item.name}` : "Vihara baru"}
+      title={item ? `Edit ${item.name}` : "Organisasi baru"}
       onClose={onClose}
       onSubmit={handleSubmit}
       width="max-w-lg"
@@ -553,11 +553,11 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
             </Select>
             {user?.scope_type !== "global" && (
               <p className="mt-1 text-[11px] text-km-ink-muted">
-                Hanya admin tingkat global yang bisa memindahkan vihara antar yayasan.
+                Hanya admin tingkat global yang bisa memindahkan organisasi antar yayasan.
               </p>
             )}
           </Field>
-          <Field label="Nama vihara">
+          <Field label="Nama organisasi">
             <Input required value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Alamat">
@@ -613,7 +613,7 @@ function ViharaForm({ item, onClose, onSaved }: { item: Vihara | null; onClose: 
               className="font-mono"
             />
             <p className="mt-1 text-[11px] text-km-ink-muted">
-              ULID organisasi ini di KalyanaMitta. Donasi KM dicocokkan lewat ULID ini, bukan kode vihara.
+              ULID organisasi ini di KalyanaMitta. Donasi KM dicocokkan lewat ULID ini, bukan kode organisasi.
             </p>
           </Field>
 

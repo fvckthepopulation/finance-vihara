@@ -50,7 +50,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "penghasilan", label: "Penghasilan Komprehensif" },
   { key: "perubahan", label: "Perubahan Aset Neto" },
   { key: "aruskas", label: "Arus Kas" },
-  { key: "perbandingan", label: "Perbandingan Vihara" },
+  { key: "perbandingan", label: "Perbandingan Organisasi" },
 ];
 
 /** per_vihara + warna identitasnya + kunci unik (Kantor Yayasan tiap yayasan ber-id null). */
@@ -226,20 +226,20 @@ export default function KonsolidasiPage() {
   return (
     <AppShell
       title="Konsolidasi Yayasan"
-      subtitle={`Laporan gabungan seluruh vihara dalam naungan ${data?.yayasan.nama ?? yayasan.name}`}
+      subtitle={`Laporan gabungan seluruh organisasi dalam naungan ${data?.yayasan.nama ?? yayasan.name}`}
       actions={forbidden ? undefined : periodSelector}
     >
       {forbidden ? (
         <Card>
           <CardHeader
             title="Khusus level yayasan"
-            subtitle="Akun Anda terhubung ke satu vihara"
+            subtitle="Akun Anda terhubung ke satu organisasi"
           />
           <div className="px-4 py-5 text-[13px] text-km-ink-soft">
             <p>
-              Laporan konsolidasi menggabungkan seluruh vihara dan hanya tersedia untuk pengurus
+              Laporan konsolidasi menggabungkan seluruh organisasi dan hanya tersedia untuk pengurus
               level yayasan. Silakan gunakan menu <strong>Laporan Keuangan</strong> untuk laporan
-              vihara Anda.
+              organisasi Anda.
             </p>
           </div>
         </Card>
@@ -275,7 +275,7 @@ export default function KonsolidasiPage() {
               title={`Laporan Konsolidasi — ${data?.yayasan.nama ?? yayasan.name}`}
               subtitle={
                 <>
-                  Gabungan {data?.per_vihara.length ?? "—"} vihara
+                  Gabungan {data?.per_vihara.length ?? "—"} organisasi
                   {jumlahYayasan > 1 ? ` dari ${jumlahYayasan} yayasan` : ""} ·{" "}
                   <span className="font-medium">{periodeLabel}</span>
                 </>
@@ -335,7 +335,7 @@ export default function KonsolidasiPage() {
               </p>
             ) : !lengkap ? (
               <p className="px-4 py-12 text-center text-[12px] text-km-ink-muted">
-                {data ? "Belum ada vihara maupun jurnal untuk yayasan ini." : "Laporan konsolidasi belum tersedia."}
+                {data ? "Belum ada organisasi maupun jurnal untuk yayasan ini." : "Laporan konsolidasi belum tersedia."}
               </p>
             ) : (
               <>
@@ -445,7 +445,7 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
   const totalBeban = num(K.beban.total);
   const kenTotal = num(K.kenaikan.total);
   const pct = (v: number) => (totalPend > 0 ? Math.round((v / totalPend) * 100) : 0);
-  const sub = `${vd.length} vihara · ${periode}`;
+  const sub = `${vd.length} organisasi · ${periode}`;
   return (
     <div className="p-4">
       <SubtotalYayasan data={data} />
@@ -478,15 +478,15 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
         {/* Porsi pendapatan per vihara */}
         <Card>
           <CardHeader
-            title="Porsi Pendapatan per Vihara"
-            subtitle="Kontribusi masing-masing vihara terhadap total pendapatan yayasan"
+            title="Porsi Pendapatan per Organisasi"
+            subtitle="Kontribusi masing-masing organisasi terhadap total pendapatan yayasan"
           />
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="bg-km-bg">
                   <th className="min-w-[140px] px-3 py-1.5 text-left text-[10px] font-semibold text-km-ink-muted">
-                    Vihara
+                    Organisasi
                   </th>
                   <th className="px-2 py-1.5 text-right text-[10px] font-semibold text-km-ink-muted">
                     Pendapatan
@@ -549,7 +549,7 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
 
         {/* Posisi aset per vihara */}
         <Card>
-          <CardHeader title="Posisi Aset per Vihara" />
+          <CardHeader title="Posisi Aset per Organisasi" />
           {vd.map((v) => (
             <div key={v.kunci} className="border-b border-km-border/40 px-4 py-2.5">
               <div className="mb-0.5 flex items-center justify-between">
@@ -849,7 +849,7 @@ function PerbandinganTab({ data, vd }: { data: DataLengkap; vd: VRow[] }) {
       <table className="w-full min-w-[760px]">
         <thead>
           <tr>
-            <th className="px-4 py-2 text-left text-[11px] font-semibold text-km-ink-muted">Vihara</th>
+            <th className="px-4 py-2 text-left text-[11px] font-semibold text-km-ink-muted">Organisasi</th>
             <th className={th}>Pendapatan</th>
             <th className={th}>Beban</th>
             <th className={th}>Kenaikan Aset Neto</th>

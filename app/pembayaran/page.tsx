@@ -251,7 +251,7 @@ function IsiPembayaran() {
       return;
     }
     if (scope.viharaId == null) {
-      setError("Vihara wajib dipilih.");
+      setError("Organisasi wajib dipilih.");
       return;
     }
     // Nama wajib untuk yang diajukan/diposting (FV-79), bila kategorinya
@@ -335,7 +335,7 @@ function IsiPembayaran() {
       subtitle={
         draftKode
           ? "Melanjutkan draft — nomor transaksinya tetap"
-          : "Catat dana keluar dari vihara"
+          : "Catat dana keluar dari organisasi"
       }
     >
       {toast && (
@@ -348,8 +348,8 @@ function IsiPembayaran() {
             title={draftKode ? `Ubah Draft ${draftKode}` : "Input Pengeluaran"}
             subtitle={
               draftKode
-                ? "Yayasan dan Vihara draft tidak bisa dipindah"
-                : "Pilih yayasan dan vihara terlebih dahulu"
+                ? "Yayasan dan Organisasi draft tidak bisa dipindah"
+                : "Pilih yayasan dan organisasi terlebih dahulu"
             }
           />
           <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-2">
@@ -403,7 +403,7 @@ function IsiPembayaran() {
               >
                 <option value="">
                   {formViharaId == null
-                    ? "— Pilih vihara dulu —"
+                    ? "— Pilih organisasi dulu —"
                     : !category
                       ? "— Pilih kategori biaya dulu —"
                       : namesLoading
@@ -430,7 +430,7 @@ function IsiPembayaran() {
               label="Transfer dari Rekening *"
               hint={
                 formViharaId == null
-                  ? "Pilih vihara dulu — pilihan rekening mengikuti yayasannya."
+                  ? "Pilih organisasi dulu — pilihan rekening mengikuti yayasannya."
                   : category && bankAccounts.length === 0
                     ? "Belum ada rekening yang sesuai untuk kategori biaya ini. Daftarkan rekeningnya di Admin → Master Rekening."
                     : undefined
@@ -517,7 +517,7 @@ function IsiPembayaran() {
             {(needVihara || needRekening) && (
               <span className="mr-auto text-[11px] font-medium text-km-amber-ink">
                 {needVihara
-                  ? "Pilih yayasan dan vihara dulu"
+                  ? "Pilih yayasan dan organisasi dulu"
                   : /* Draft boleh tanpa rekening; yang naik ke persetujuan tidak. */
                     "Pilih rekening sumber dulu"}
               </span>
@@ -623,7 +623,7 @@ function IsiPembayaran() {
                     kolom ini admin tidak bisa membedakan baris milik vihara
                     mana dan dibayar dari rekening mana — salah input baru
                     ketahuan saat rekonsiliasi. */}
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Nama Pengeluaran</Th>
                 <Th>Kategori Biaya</Th>
                 <Th>Debet Dana</Th>

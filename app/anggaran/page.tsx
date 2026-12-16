@@ -207,7 +207,7 @@ export default function AnggaranPage() {
       {needVihara ? (
         <Card>
           <p className="px-4 py-12 text-center text-[13px] text-km-ink-muted">
-            Pilih vihara dulu di header untuk mengelola anggaran.
+            Pilih organisasi dulu di header untuk mengelola anggaran.
           </p>
         </Card>
       ) : (

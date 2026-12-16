@@ -131,7 +131,7 @@ export function TransferRekeningForm({
           penerimaan maupun pengeluaran, dan tidak mengubah pembatasan dana.
         </p>
         {viharaId == null && (
-          <Field label="Vihara *">
+          <Field label="Organisasi *">
             <Select
               required
               data-testid="transfer-vihara"
@@ -143,7 +143,7 @@ export function TransferRekeningForm({
                 setKe("");
               }}
             >
-              <option value="">— Pilih vihara (pusat yayasan: unit Umum/Pusat) —</option>
+              <option value="">— Pilih organisasi (pusat yayasan: unit Umum/Pusat) —</option>
               {pilihanVihara.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}

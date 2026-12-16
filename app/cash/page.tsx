@@ -119,7 +119,7 @@ export default function KasBankPage() {
   return (
     <AppShell
       title="Kas & Bank"
-      subtitle="Posisi kas tunai dan rekening bank vihara"
+      subtitle="Posisi kas tunai dan rekening bank organisasi"
       actions={
         bisaKelolaRekening && (
           <Button
@@ -218,7 +218,7 @@ export default function KasBankPage() {
                   </>
                 ) : (
                   <>
-                    <p className="text-[11px] text-km-ink-muted">Porsi vihara ini</p>
+                    <p className="text-[11px] text-km-ink-muted">Porsi organisasi ini</p>
                     <p
                       className={`mt-0.5 text-[22px] font-semibold ${
                         num(a.porsi) < 0 ? "text-km-red" : "text-km-green"
@@ -228,11 +228,11 @@ export default function KasBankPage() {
                     </p>
                     {num(a.porsi) < 0 && (
                       <p className="mt-1 text-[11px] text-km-red-ink">
-                        Vihara ini memakai dana rekening bersama melebihi yang masuk untuknya.
+                        Organisasi ini memakai dana rekening bersama melebihi yang masuk untuknya.
                       </p>
                     )}
                     <p className="mt-1 text-[10.5px] text-km-ink-muted">
-                      Rekening milik yayasan — saldo utuhnya memuat dana vihara lain.
+                      Rekening milik yayasan — saldo utuhnya memuat dana organisasi lain.
                     </p>
                   </>
                 )}
@@ -363,7 +363,7 @@ export default function KasBankPage() {
           {!loading && accounts.length === 0 && (
             <Card className="sm:col-span-2 lg:col-span-2">
               <p className="px-4 py-6 text-center text-[12px] text-km-ink-muted">
-                Belum ada rekening bank — tambahkan di Admin → Vihara.
+                Belum ada rekening bank — tambahkan di Admin → Organisasi.
               </p>
             </Card>
           )}
@@ -500,7 +500,7 @@ function MutasiKas({
           <tr>
             <Th>Tanggal</Th>
             <Th>Keterangan</Th>
-            <Th>{tunai ? "Vihara" : "PIC"}</Th>
+            <Th>{tunai ? "Organisasi" : "PIC"}</Th>
             <Th>{tunai ? "Sumber" : "Jenis"}</Th>
             <Th className="whitespace-nowrap text-right">Masuk</Th>
             <Th className="whitespace-nowrap text-right">Keluar</Th>

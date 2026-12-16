@@ -74,7 +74,7 @@ test.describe("v41 jurnal & detail", () => {
     // Seluruh isian form tampil, bukan sebagian.
     for (const label of [
       "Yayasan",
-      "Vihara",
+      "Organisasi",
       "Tanggal",
       "Jumlah",
       "Kategori Biaya",
@@ -148,7 +148,7 @@ test.describe("v41 jurnal & detail", () => {
     await page.goto("/jurnal");
 
     const kolom = await page.locator("thead th").allTextContents();
-    expect(kolom.map((t) => t.trim())).toContain("Vihara");
+    expect(kolom.map((t) => t.trim())).toContain("Organisasi");
 
     // Baris jurnal dari pengeluaran tadi menyebut jenis, kode, dan nama
     // pengeluarannya — bukan cuma nama kategori yang sama untuk semuanya.

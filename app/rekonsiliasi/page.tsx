@@ -578,7 +578,7 @@ function BankTab({
 
       {needVihara && (
         <p className="mb-3 text-[11px] font-medium text-km-amber-ink">
-          Pilih vihara dulu di header untuk memulai rekonsiliasi.
+          Pilih organisasi dulu di header untuk memulai rekonsiliasi.
         </p>
       )}
 
@@ -637,7 +637,7 @@ function BankTab({
         })}
         {summary && banks.length === 0 && (
           <p className="py-6 text-center text-[12px] text-km-ink-muted sm:col-span-2">
-            Belum ada rekening bank — tambahkan di Admin → Vihara.
+            Belum ada rekening bank — tambahkan di Admin → Organisasi.
           </p>
         )}
         {!summary && <p className="py-6 text-center text-[12px] text-km-ink-muted sm:col-span-2">Memuat…</p>}
@@ -670,7 +670,7 @@ function SuspenseTab({
 
       {needVihara && (
         <p className="mb-3 text-[11px] font-medium text-km-amber-ink">
-          Pilih vihara dulu di header untuk mengidentifikasi dana.
+          Pilih organisasi dulu di header untuk mengidentifikasi dana.
         </p>
       )}
 

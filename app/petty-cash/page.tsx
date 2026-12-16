@@ -317,7 +317,7 @@ export default function PettyCashPage() {
           </div>
           {needVihara && (
             <p className="border-t border-km-border bg-km-panel-soft px-4 py-2 text-[11px] font-medium text-km-amber-ink">
-              Pilih yayasan dan vihara dulu — saldo dan mutasi di bawah mengikuti pilihan ini.
+              Pilih yayasan dan organisasi dulu — saldo dan mutasi di bawah mengikuti pilihan ini.
             </p>
           )}
         </Card>
@@ -370,7 +370,7 @@ export default function PettyCashPage() {
           {summary && summary.pics.length === 0 && (
             <Card className="sm:col-span-2">
               <p className="px-4 py-6 text-center text-[12px] text-km-ink-muted">
-                Belum ada PIC kas kecil — tambahkan di Admin → Vihara.
+                Belum ada PIC kas kecil — tambahkan di Admin → Organisasi.
               </p>
             </Card>
           )}
@@ -854,7 +854,7 @@ function TopupForm({
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-km-border bg-km-panel-soft px-4 py-3">
         {needVihara && (
-          <span className="mr-auto text-[11px] font-medium text-km-amber-ink">Pilih vihara dulu</span>
+          <span className="mr-auto text-[11px] font-medium text-km-amber-ink">Pilih organisasi dulu</span>
         )}
         {onCancel && (
           <Button type="button" variant="default" onClick={onCancel}>
@@ -1051,7 +1051,7 @@ function UsageForm({
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-km-border bg-km-panel-soft px-4 py-3">
         {needVihara && (
-          <span className="mr-auto text-[11px] font-medium text-km-amber-ink">Pilih vihara dulu</span>
+          <span className="mr-auto text-[11px] font-medium text-km-amber-ink">Pilih organisasi dulu</span>
         )}
         {onCancel && (
           <Button type="button" variant="default" onClick={onCancel}>

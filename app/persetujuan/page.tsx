@@ -191,13 +191,13 @@ export default function PersetujuanPage() {
           <Field label="Sampai tanggal">
             <TanggalInput value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
           </Field>
-          <Field label="Vihara">
+          <Field label="Organisasi">
             <Select
               data-testid="filter-vihara"
               value={f.vihara}
               onChange={(e) => setF({ ...f, vihara: e.target.value })}
             >
-              <option value="">Semua vihara</option>
+              <option value="">Semua organisasi</option>
               {viharas.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
@@ -293,7 +293,7 @@ export default function PersetujuanPage() {
                 <Th>Tanggal</Th>
                 <Th>Kode</Th>
                 <Th>Tipe</Th>
-                <Th>Vihara</Th>
+                <Th>Organisasi</Th>
                 <Th>Keterangan</Th>
                 <Th>Kategori</Th>
                 <Th>Pengaju</Th>
@@ -497,7 +497,7 @@ function AntreanKasKecil({ onToast }: { onToast: (m: string) => void }) {
           <thead className="bg-km-bg">
             <tr>
               <Th>Tanggal</Th>
-              <Th>Vihara</Th>
+              <Th>Organisasi</Th>
               <Th>PIC</Th>
               <Th>Tipe</Th>
               <Th>Keterangan</Th>

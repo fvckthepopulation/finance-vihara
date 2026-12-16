@@ -125,7 +125,7 @@ export function YayasanViharaFields({
   const hintVihara = error
     ? undefined
     : satuVihara
-      ? "Hanya vihara ini yang ada dalam jangkauan akses Anda."
+      ? "Hanya organisasi ini yang ada dalam jangkauan akses Anda."
       : undefined;
 
   return (
@@ -155,7 +155,7 @@ export function YayasanViharaFields({
         </Select>
       </Field>
 
-      <Field label="Vihara *" hint={hintVihara}>
+      <Field label="Organisasi *" hint={hintVihara}>
         <Select
           required
           data-testid="form-vihara"
@@ -175,8 +175,8 @@ export function YayasanViharaFields({
                 : value.entityId == null
                   ? "— Pilih yayasan dulu —"
                   : viharasOfEntity.length === 0
-                    ? "— Tidak ada vihara —"
-                    : "— Pilih vihara —"}
+                    ? "— Tidak ada organisasi —"
+                    : "— Pilih organisasi —"}
             </option>
           )}
           {viharasOfEntity.map((v) => (
