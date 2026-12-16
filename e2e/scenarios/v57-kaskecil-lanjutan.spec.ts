@@ -6,7 +6,7 @@
  *   FV-86 filter tanggal dari-sampai + total periode di riwayat
  *   FV-87 deskripsi jurnal kas kecil menyebut keperluannya
  *   FV-79 Nama Penerimaan wajib di form
- *   FV-80 Laporan Penerimaan Dana punya filter Yayasan & Vihara sendiri
+ *   FV-80 Laporan Penerimaan & Pengeluaran punya filter Yayasan & Vihara sendiri
  */
 import { test, expect, Page } from "@playwright/test";
 import { apiCall, apiToken, login, viharaIdsByCode } from "../fixtures/auth";
@@ -200,7 +200,7 @@ test.describe("v57 FV-79 & FV-80", () => {
     await expect(page.getByText("Nama Penerimaan wajib dipilih.")).toBeVisible({ timeout: 10_000 });
   });
 
-  test("FV-80: Laporan Penerimaan Dana punya filter Yayasan & Vihara sendiri", async ({ page }) => {
+  test("FV-80: Laporan Penerimaan & Pengeluaran punya filter Yayasan & Vihara sendiri", async ({ page }) => {
     await login(page, "admin");
     await page.goto("/cetak");
     const yys = page.getByTestId("cetak-yayasan");

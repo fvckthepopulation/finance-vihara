@@ -50,7 +50,7 @@ Konfigurasi: `workers: 1` (sequential, shared DB), baseURL `http://localhost:350
 | `v50-laporan.spec.ts` | 4 tab laporan ISAK 35 render; Export Excel `LaporanISAK35_*.xlsx` |
 | `v51-anggaran.spec.ts` | Set target anggaran → simpan → persist; progress bar + % |
 | `v60-konsolidasi.spec.ts` | 6 tab konsolidasi yayasan; chip vihara + Total Yayasan; Perbandingan |
-| `v61-cetak.spec.ts` | Preview Laporan Penerimaan Dana + Export `Laporan_*.xlsx` |
+| `v61-cetak.spec.ts` | Preview Laporan Penerimaan & Pengeluaran + Export `Laporan_*.xlsx` |
 | `v70-km-integration.spec.ts` | Phase 7: kotak settled riil + Riwayat Settlement KM; lifecycle webhook paid→settle (butuh `KM_WEBHOOK_TOKEN`, lihat di bawah) |
 | `v99-multi-yayasan.spec.ts` | **Isolasi antar yayasan** dalam satu DB: buat yayasan+vihara+admin kedua, admin yayasan buta terhadap yayasan lain, cegah eskalasi. Berprefiks v99 agar jalan TERAKHIR; membersihkan datanya sendiri |
 

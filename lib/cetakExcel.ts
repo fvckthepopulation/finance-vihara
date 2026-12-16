@@ -4,7 +4,7 @@ import { num } from "./kasBank";
 import { labelSumber, TransactionRow } from "./transactions";
 
 // ============================================================================
-// Export Excel Laporan Penerimaan Dana (/cetak) — 2 sheet ala mockup
+// Export Excel Laporan Penerimaan & Pengeluaran (/cetak) — 2 sheet ala mockup
 // exportCetakXLSX(): "Ringkasan" (total per kategori + rincian nama) dan
 // "Detail Transaksi" (semua baris + TOTAL MASUK/KELUAR).
 // ExcelJS dimuat via dynamic import supaya bundle halaman tetap ramping.

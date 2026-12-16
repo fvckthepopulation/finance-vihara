@@ -188,7 +188,7 @@ test.describe("v64 draft, diajukan, ditolak tidak masuk laporan", () => {
     }
   });
 
-  test("Laporan Penerimaan Dana tidak memuat satu pun baris uji", async () => {
+  test("Laporan Penerimaan & Pengeluaran tidak memuat satu pun baris uji", async () => {
     const r = await apiCall<{ data: Array<{ id: number }>; totals: { count: number } }>(
       admin,
       `/api/transactions?laporan=1&status=posted&search=${encodeURIComponent(tanda)}&per_page=50`,

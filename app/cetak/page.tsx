@@ -274,8 +274,8 @@ export default function CetakPage() {
 
   return (
     <AppShell
-      title="Laporan Penerimaan Dana"
-      subtitle="Ringkasan dan detail penerimaan dana seluruh kategori"
+      title="Laporan Penerimaan & Pengeluaran"
+      subtitle="Penerimaan, pengeluaran, dan saldo per periode — siap cetak & Excel"
     >
       {error && (
         <p className="mb-3 rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">

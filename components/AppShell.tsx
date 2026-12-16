@@ -240,7 +240,7 @@ const SECTIONS: NavSection[] = [
       },
       {
         href: "/cetak",
-        label: "Laporan Penerimaan Dana",
+        label: "Laporan Penerimaan & Pengeluaran",
         permission: "reports.pl.view",
         icon: (
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
