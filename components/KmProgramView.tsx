@@ -241,7 +241,7 @@ function ProgramRow({
                       <td className="py-1 pr-2">
                         <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{d.status_label}</Badge>
                       </td>
-                      <td className="py-1 pr-2 font-mono">{d.penerimaan_code ?? "—"}</td>
+                      <td className="kode py-1 pr-2">{d.penerimaan_code ?? "—"}</td>
                       <td className="py-1 text-right tabular-nums">{fmtRp(d.amount)}</td>
                     </tr>
                   ))}

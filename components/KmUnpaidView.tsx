@@ -157,7 +157,7 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
               {rows.map((r) => (
                 <tr key={`${r.order_number}-${r.program}-${r.org_ulid}`} className="border-t border-km-border hover:bg-km-panel-soft">
                   <Td className="whitespace-nowrap">{r.ordered_at ? fmtTanggal(r.ordered_at) : "—"}</Td>
-                  <Td className="whitespace-nowrap font-mono text-[11px]">{r.order_number}</Td>
+                  <Td className="kode whitespace-nowrap text-[12px]">{r.order_number}</Td>
                   <Td>{r.donor_name || "—"}</Td>
                   <Td>{r.program || "—"}</Td>
                   {multiVihara && <Td>{r.vihara_name ?? "—"}</Td>}
