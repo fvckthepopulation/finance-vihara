@@ -7,15 +7,17 @@ import { Td, Th } from "@/components/Tabel";
 import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
 import { KmProgramView } from "@/components/KmProgramView";
+import { KmUnpaidView } from "@/components/KmUnpaidView";
 import { DanaUmatCategory, DanaUmatResponse, getDanaUmat } from "@/lib/danaUmat";
 import { useVihara } from "@/lib/useVihara";
 
-type View = "kategori" | "km";
+type View = "kategori" | "km" | "belum";
 type Source = "" | "km" | "manual";
 
 const VIEWS: { key: View; label: string }[] = [
   { key: "kategori", label: "Per kategori dana" },
   { key: "km", label: "Per program KalyanaMitta" },
+  { key: "belum", label: "Belum dibayar (KalyanaMitta)" },
 ];
 
 const fmtRp = (n: string | number) =>
@@ -68,6 +70,7 @@ export default function DanaPage() {
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get("tampilan") === "km") setView("km");
+    if (sp.get("tampilan") === "belum") setView("belum");
     const s = sp.get("sumber");
     if (s === "km" || s === "manual") setSource(s);
     if (sp.get("mode") === "bulan") setMode("bulan");
@@ -82,7 +85,7 @@ export default function DanaPage() {
   useEffect(() => {
     if (!paramsRead) return;
     const sp = new URLSearchParams();
-    if (view === "km") sp.set("tampilan", "km");
+    if (view === "km" || view === "belum") sp.set("tampilan", view);
     if (view === "kategori" && source) sp.set("sumber", source);
     if (mode === "bulan") {
       sp.set("mode", "bulan");
@@ -177,7 +180,9 @@ export default function DanaPage() {
       subtitle={
         view === "km"
           ? "Donasi dari platform KalyanaMitta per program"
-          : "Rincian penerimaan per kategori dana"
+          : view === "belum"
+            ? "Donasi KalyanaMitta yang belum lunas (hanya informasi)"
+            : "Rincian penerimaan per kategori dana"
       }
       actions={periodSelector}
     >
@@ -208,6 +213,11 @@ export default function DanaPage() {
 
       {view === "km" ? (
         <KmProgramView
+          periode={{ mode, year, month, vihara_id: viharaId }}
+          ready={viharaReady && paramsRead}
+        />
+      ) : view === "belum" ? (
+        <KmUnpaidView
           periode={{ mode, year, month, vihara_id: viharaId }}
           ready={viharaReady && paramsRead}
         />
