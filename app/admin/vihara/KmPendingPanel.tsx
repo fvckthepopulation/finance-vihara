@@ -20,9 +20,11 @@ import { listEntities, MasterEntity } from "@/lib/masters";
 import { listAllViharas, Vihara } from "@/lib/vihara";
 
 /**
- * Organisasi KalyanaMitta yang donasinya tertahan karena belum dipetakan.
- * Satu environment bisa berisi beberapa yayasan dan data KM tidak menyebut
- * yayasan, jadi admin yang menentukan organisasi & yayasannya.
+ * Event KalyanaMitta yang tertahan: organisasinya belum dipetakan, atau
+ * datanya perlu dibereskan dulu (mis. rekening tujuan settlement tidak
+ * terdaftar di Master Rekening). Satu environment bisa berisi beberapa
+ * yayasan dan data KM tidak menyebut yayasan, jadi admin yang menentukan
+ * organisasi & yayasannya.
  */
 export function KmPendingPanel({
   isGlobal,
@@ -93,11 +95,12 @@ export function KmPendingPanel({
       <Card className="mb-4 border-km-amber">
         <div className="border-b border-km-border bg-km-amber-soft px-4 py-2.5">
           <p className="text-[13px] font-semibold text-km-amber-ink">
-            Organisasi KalyanaMitta belum dipetakan ({rows.length})
+            Event KalyanaMitta tertahan ({rows.length})
           </p>
           <p className="text-[11px] text-km-amber-ink">
-            Donasinya sudah diterima dari Finance KM tapi belum dijurnal. Petakan ke organisasi dan yayasan yang benar;
-            setelah itu donasi diproses otomatis.
+            Donasi atau settlement dari Finance KM sudah diterima tapi belum dicatat: organisasinya belum dipetakan, atau
+            datanya perlu dibereskan (mis. rekening tujuan tidak terdaftar). Bereskan penyebabnya, lalu petakan atau
+            proses ulang.
           </p>
         </div>
         <table className="w-full text-[12px]">
@@ -159,9 +162,14 @@ function PendingRow({
           </p>
           {o.linked_vihara && (
             <p className="text-[11px] text-km-ink-soft">
-              Sudah tertaut ke {o.linked_vihara.code} — {o.linked_vihara.name}; donasi lama belum diproses.
+              Sudah tertaut ke {o.linked_vihara.code} — {o.linked_vihara.name}; event tertahan belum diproses.
             </p>
           )}
+          {alasanGagal(o).map((alasan) => (
+            <p key={alasan} className="text-[11px] text-km-red-ink" data-testid="km-pending-alasan">
+              {alasan}
+            </p>
+          ))}
         </td>
         <td className="px-3 py-2 text-right">
           {o.donation_count > 0 && (
@@ -191,7 +199,7 @@ function PendingRow({
             </Button>
           )}{" "}
           <Button variant="primary" onClick={onMap} data-testid="km-pending-map">
-            Petakan
+            {o.linked_vihara ? "Proses ulang" : "Petakan"}
           </Button>
         </td>
       </tr>
@@ -202,7 +210,7 @@ function PendingRow({
               {o.events.map((e) => (
                 <li key={e.id} className="flex flex-wrap gap-2">
                   <span className="font-mono">{e.ref}</span>
-                  <span>{e.event_type === "settlement" ? "Settlement" : "Donasi"}</span>
+                  <span>{e.event_type === "settlement" ? "Settlement (net)" : "Donasi"}</span>
                   {e.amount && <span>{formatIDR(e.amount)}</span>}
                   <span className="text-km-ink-muted">{new Date(e.created_at).toLocaleString("id-ID")}</span>
                   {e.last_error && <span className="text-km-red-ink">Gagal: {e.last_error}</span>}
@@ -265,10 +273,11 @@ function MapModal({
         o.km_ulid,
         mode === "link" ? { vihara_id: viharaId as number } : { entity_id: entityId as number, name: name.trim() },
       );
+      const aksi = o.linked_vihara ? "Diproses ulang ke" : "Dipetakan ke";
       onDone(
         res.failed > 0
-          ? `Dipetakan ke ${res.vihara.code}. ${res.processed} diproses, ${res.failed} gagal — lihat rinciannya.`
-          : `Dipetakan ke ${res.vihara.code} — ${res.vihara.name}. ${res.processed} event diproses.`,
+          ? `${aksi} ${res.vihara.code}. ${res.processed} diproses, ${res.failed} gagal — lihat rinciannya.`
+          : `${aksi} ${res.vihara.code} — ${res.vihara.name}. ${res.processed} event diproses.`,
         res.failed > 0 ? "error" : "success",
       );
     } catch (err) {
@@ -280,7 +289,7 @@ function MapModal({
 
   return (
     <Modal
-      title={`Petakan "${o.km_name ?? o.km_ulid}"`}
+      title={o.linked_vihara ? `Proses ulang "${o.km_name ?? o.km_ulid}"` : `Petakan "${o.km_name ?? o.km_ulid}"`}
       onClose={onClose}
       onSubmit={handleSubmit}
       width="max-w-lg"
@@ -292,16 +301,20 @@ function MapModal({
             variant="primary"
             disabled={pending || (mode === "link" ? !viharaId : !entityId || !name.trim())}
           >
-            {pending ? "Memproses…" : "Petakan & proses"}
+            {pending ? "Memproses…" : o.linked_vihara ? "Proses ulang" : "Petakan & proses"}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <p className="text-[12px] text-km-ink-soft">
-          {o.donation_count} donasi ({formatIDR(o.donation_total)})
-          {o.settlement_count ? ` dan ${o.settlement_count} settlement (net ${formatIDR(settlementNet(o))})` : ""} akan
-          diproses ke organisasi yang dipilih dan dijurnal di yayasannya.
+          {[
+            o.donation_count ? `${o.donation_count} donasi (${formatIDR(o.donation_total)})` : null,
+            o.settlement_count ? `${o.settlement_count} settlement (net ${formatIDR(settlementNet(o))})` : null,
+          ]
+            .filter(Boolean)
+            .join(" dan ")}{" "}
+          akan diproses ke organisasi yang dipilih dan dicatat di yayasannya.
         </p>
 
         <div className="flex gap-4 text-[13px]">
@@ -321,7 +334,8 @@ function MapModal({
               {o.linked_vihara.code} — {o.linked_vihara.name}
             </p>
             <p className="mt-1 text-[11px] text-km-ink-muted">
-              ULID ini sudah tertaut ke organisasi tersebut; event yang tertahan akan diproses ulang ke sana.
+              ULID ini sudah tertaut ke organisasi tersebut; event yang tertahan akan diproses ulang ke sana. Pastikan
+              penyebabnya sudah dibereskan (mis. rekening tujuan sudah benar di Master Rekening).
             </p>
           </Field>
         ) : mode === "link" ? (
@@ -377,6 +391,11 @@ function MapModal({
       </div>
     </Modal>
   );
+}
+
+/** Alasan unik event yang gagal diproses (mis. rekening tujuan tidak terdaftar). */
+function alasanGagal(o: KmPendingOrganisasi): string[] {
+  return [...new Set(o.events.filter((e) => e.status === "gagal" && e.last_error).map((e) => `${e.ref}: ${e.last_error}`))];
 }
 
 /** Total net settlement yang tertahan (amount event settlement = net). */
