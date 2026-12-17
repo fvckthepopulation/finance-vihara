@@ -28,6 +28,7 @@ export type KmProgramDonation = {
   session: string | null;
   category: string;
   donor_name: string | null;
+  donor_phone?: string | null;
   amount: number;
   status: "paid" | "ditransfer" | "settled";
   status_label: string;
@@ -38,19 +39,39 @@ export type KmProgramDonation = {
   vihara_name: string | null;
 };
 
-function qs(p: PeriodeParams): string {
+export type KmDonationStatus = KmProgramDonation["status"];
+
+/** Filter tab Sudah dibayar: cari (no. pesanan, donatur, telepon, program), kategori, status. */
+export type KmProgramFilter = { cari?: string; kategori?: string; status?: KmDonationStatus | "" };
+
+export type KmProgramList = {
+  data: KmProgram[];
+  total: number;
+  donation_count: number;
+  /** Per posisi uang; ikut cari & kategori, tidak ikut filter status. */
+  by_status?: Record<KmDonationStatus, { count: number; amount: number }>;
+};
+
+function qs(p: PeriodeParams, f: KmProgramFilter = {}): string {
   const sp = new URLSearchParams({ mode: p.mode, year: String(p.year) });
   if (p.mode === "bulan" && p.month) sp.set("month", String(p.month));
   if (p.vihara_id != null) sp.set("vihara_id", String(p.vihara_id));
+  if (f.cari) sp.set("cari", f.cari);
+  if (f.kategori) sp.set("kategori", f.kategori);
+  if (f.status) sp.set("status", f.status);
   return sp.toString();
 }
 
-export function listKmPrograms(p: PeriodeParams) {
-  return api<{ data: KmProgram[]; total: number; donation_count: number }>(`/api/km-programs?${qs(p)}`);
+export function listKmPrograms(p: PeriodeParams, f: KmProgramFilter = {}) {
+  return api<KmProgramList>(`/api/km-programs?${qs(p, f)}`);
 }
 
-export async function listKmProgramDonations(id: number, p: PeriodeParams): Promise<KmProgramDonation[]> {
-  const res = await api<{ data: KmProgramDonation[] }>(`/api/km-programs/${id}/donations?${qs(p)}`);
+export async function listKmProgramDonations(
+  id: number,
+  p: PeriodeParams,
+  f: KmProgramFilter = {},
+): Promise<KmProgramDonation[]> {
+  const res = await api<{ data: KmProgramDonation[] }>(`/api/km-programs/${id}/donations?${qs(p, f)}`);
   return res.data;
 }
 
