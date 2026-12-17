@@ -227,9 +227,10 @@ export default function DanaPage() {
         ))}
       </div>
 
+      {/* Sub-tab KalyanaMitta: baris sendiri di bawah tab utama. */}
       {view === "km" && (
         <div
-          className="mb-3 ml-2 inline-flex gap-1 align-top"
+          className="mb-4 flex gap-5 border-b border-km-border"
           role="tablist"
           aria-label="Status donasi KalyanaMitta"
           data-testid="dana-km-sub"
@@ -241,10 +242,10 @@ export default function DanaPage() {
               role="tab"
               aria-selected={kmSub === k.key}
               onClick={() => setKmSub(k.key)}
-              className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
+              className={`-mb-px border-b-2 px-0.5 pb-2 text-[12px] font-semibold transition ${
                 kmSub === k.key
-                  ? "border-km-ink bg-km-ink text-km-panel"
-                  : "border-km-border-strong bg-km-panel text-km-ink-muted hover:text-km-ink"
+                  ? "border-km-ink text-km-ink"
+                  : "border-transparent text-km-ink-muted hover:text-km-ink"
               }`}
             >
               {k.label}
