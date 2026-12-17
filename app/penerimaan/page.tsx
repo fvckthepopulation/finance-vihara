@@ -98,6 +98,7 @@ function IsiPenerimaan() {
   const [destAccount, setDestAccount] = useState("");
   const [donatur, setDonatur] = useState("");
   const [donaturId, setDonaturId] = useState<number | null>(null);
+  const [telepon, setTelepon] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -196,6 +197,7 @@ function IsiPenerimaan() {
         setDestAccount(d.bank_account?.id != null ? String(d.bank_account.id) : "");
         setDonatur(d.source_name ?? "");
         setDonaturId(d.source_payee_id ?? null);
+        setTelepon(d.source_phone ?? "");
         setReference(d.reference ?? "");
         setNotes(d.description ?? "");
         setDraftLampiran(d.attachment_path ?? null);
@@ -247,6 +249,7 @@ function IsiPenerimaan() {
     setDestAccount("");
     setDonatur("");
     setDonaturId(null);
+    setTelepon("");
     setReference("");
     setNotes("");
     setAttachment(null);
@@ -293,6 +296,7 @@ function IsiPenerimaan() {
         bank_account_id: method === "transfer" && destAccount ? Number(destAccount) : null,
         source_name: donatur || null,
         source_payee_id: donaturId,
+        source_phone: telepon.trim() || null,
         reference: reference || null,
         description: notes || null,
       };
@@ -387,6 +391,17 @@ function IsiPenerimaan() {
                   setDonaturId(id);
                 }}
                 onError={setError}
+              />
+            </Field>
+            <Field label="No. Telepon Donatur" hint="Opsional, untuk menghubungi donatur.">
+              <Input
+                type="tel"
+                inputMode="tel"
+                maxLength={30}
+                aria-label="No. telepon donatur"
+                placeholder="mis. 0812-3456-7890"
+                value={telepon}
+                onChange={(e) => setTelepon(e.target.value)}
               />
             </Field>
             <Field label="Kategori Dana *">
