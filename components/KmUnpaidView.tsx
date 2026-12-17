@@ -5,7 +5,7 @@ import { Td, Th } from "@/components/Tabel";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Field, Input, Select } from "@/components/Field";
+import { Input, Select } from "@/components/Field";
 import { fmtTanggal } from "@/lib/tanggal";
 import {
   KmBelumBayarResponse,
@@ -21,6 +21,8 @@ const STATUS: Record<KmBelumBayarStatus, { label: string; tone: "info" | "warn" 
   expired: { label: "Kedaluwarsa", tone: "warn" },
   cancelled: { label: "Dibatalkan", tone: "danger" },
 };
+
+const TONE_TEXT = { info: "text-km-blue-ink", warn: "text-km-amber-ink", danger: "text-km-red-ink" } as const;
 
 const FILTER_AWAL = { status: "" as KmBelumBayarStatus | "", program: "", cari: "" };
 
@@ -70,10 +72,6 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
 
   return (
     <div data-testid="dana-view-belum-bayar">
-      <p className="mb-3 rounded-lg border border-km-border bg-km-panel-soft px-3 py-2 text-[12px] text-km-ink-soft">
-        Hanya informasi: donasi di KalyanaMitta yang belum lunas. Belum menjadi penerimaan dan
-        tidak masuk jurnal maupun laporan. Data dibaca langsung dari KalyanaMitta.
-      </p>
       {error && (
         <p className="mb-3 rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink">{error}</p>
       )}
@@ -83,54 +81,75 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
         </p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Total belum lunas" value={fmtRp(res?.summary.total_amount ?? 0)} sub={`${res?.summary.count ?? 0} donasi`} />
-        <Stat label="Belum dibayar" value={fmtRp(by.unpaid?.amount ?? 0)} sub={`${by.unpaid?.count ?? 0} donasi`} tone="text-km-blue-ink" />
-        <Stat label="Kedaluwarsa" value={fmtRp(by.expired?.amount ?? 0)} sub={`${by.expired?.count ?? 0} donasi`} tone="text-km-amber-ink" />
-        <Stat label="Dibatalkan" value={fmtRp(by.cancelled?.amount ?? 0)} sub={`${by.cancelled?.count ?? 0} donasi`} tone="text-km-red-ink" />
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[13px] text-km-ink">
+          Total belum lunas{" "}
+          <span className="font-semibold tabular-nums" data-testid="belum-bayar-total">
+            {fmtRp(res?.summary.total_amount ?? 0)}
+          </span>{" "}
+          <span className="text-km-ink-muted">· {res?.summary.count ?? 0} donasi</span>
+        </p>
+        <p className="text-[11px] text-km-ink-muted">
+          Hanya informasi — belum menjadi penerimaan, tidak masuk jurnal &amp; laporan.
+        </p>
       </div>
 
-      <Card className="mb-3.5">
-        <div className="grid grid-cols-1 gap-2.5 px-4 py-3.5 sm:grid-cols-3">
-          <Field label="Cari">
-            <Input
-              data-testid="belum-bayar-cari"
-              placeholder="No. pesanan, nama donatur, program…"
-              value={f.cari}
-              onChange={(e) => setF({ ...f, cari: e.target.value })}
-            />
-          </Field>
-          <Field label="Status">
-            <Select
-              data-testid="belum-bayar-status"
-              value={f.status}
-              onChange={(e) => setF({ ...f, status: e.target.value as KmBelumBayarStatus | "" })}
+      {/* Kartu status sekaligus filter: klik untuk menyaring, klik lagi untuk melepas. */}
+      <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Filter status">
+        {(Object.keys(STATUS) as KmBelumBayarStatus[]).map((k) => {
+          const aktif = f.status === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={aktif}
+              data-testid={`belum-bayar-status-${k}`}
+              onClick={() => setF({ ...f, status: aktif ? "" : k })}
+              className={`rounded-xl border px-3 py-2 text-left transition ${
+                aktif ? "border-km-ink bg-km-panel shadow-sm" : "border-km-border bg-km-panel hover:border-km-border-strong"
+              }`}
             >
-              <option value="">Semua status</option>
-              {(Object.keys(STATUS) as KmBelumBayarStatus[]).map((k) => (
-                <option key={k} value={k}>{STATUS[k].label}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Program">
-            <Select
-              data-testid="belum-bayar-program"
-              value={f.program}
-              onChange={(e) => setF({ ...f, program: e.target.value })}
-            >
-              <option value="">Semua program</option>
-              {(res?.programs ?? []).map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </Select>
-          </Field>
+              <span className="flex items-center justify-between">
+                <span className="text-[11px] text-km-ink-muted">{STATUS[k].label}</span>
+                <span className="text-[11px] text-km-ink-muted">{by[k]?.count ?? 0} donasi</span>
+              </span>
+              <span className={`block text-[15px] font-semibold tabular-nums ${TONE_TEXT[STATUS[k].tone]}`}>
+                {fmtRp(by[k]?.amount ?? 0)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <div className="min-w-[220px] flex-[2]">
+          <Input
+            aria-label="Cari"
+            data-testid="belum-bayar-cari"
+            placeholder="Cari no. pesanan, nama donatur, program…"
+            value={f.cari}
+            onChange={(e) => setF({ ...f, cari: e.target.value })}
+          />
         </div>
-        <div className="flex items-center justify-end border-t border-km-border bg-km-panel-soft px-4 py-2.5">
+        <div className="min-w-[180px] flex-1">
+          <Select
+            aria-label="Program"
+            data-testid="belum-bayar-program"
+            value={f.program}
+            onChange={(e) => setF({ ...f, program: e.target.value })}
+          >
+            <option value="">Semua program</option>
+            {(res?.programs ?? []).map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </Select>
+        </div>
+        {(f.status || f.program || f.cari) && (
           <Button size="sm" variant="default" data-testid="belum-bayar-reset" onClick={() => setF({ ...FILTER_AWAL })}>
             Reset filter
           </Button>
-        </div>
-      </Card>
+        )}
+      </div>
 
       <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
         <div className="overflow-x-auto">
@@ -186,16 +205,6 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
           </div>
         )}
       </Card>
-    </div>
-  );
-}
-
-function Stat({ label, value, sub, tone = "text-km-ink" }: { label: string; value: string; sub?: string; tone?: string }) {
-  return (
-    <div className="rounded-xl border border-km-border bg-km-panel px-3 py-2.5">
-      <p className="text-[11px] text-km-ink-muted">{label}</p>
-      <p className={`text-[16px] font-semibold tabular-nums ${tone}`}>{value}</p>
-      {sub && <p className="text-[11px] text-km-ink-muted">{sub}</p>}
     </div>
   );
 }

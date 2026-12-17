@@ -11,13 +11,18 @@ import { KmUnpaidView } from "@/components/KmUnpaidView";
 import { DanaUmatCategory, DanaUmatResponse, getDanaUmat } from "@/lib/danaUmat";
 import { useVihara } from "@/lib/useVihara";
 
-type View = "kategori" | "km" | "belum";
+type View = "kategori" | "km";
+type KmSub = "lunas" | "belum";
 type Source = "" | "km" | "manual";
 
 const VIEWS: { key: View; label: string }[] = [
   { key: "kategori", label: "Per kategori dana" },
-  { key: "km", label: "Per program KalyanaMitta" },
-  { key: "belum", label: "Belum dibayar (KalyanaMitta)" },
+  { key: "km", label: "KalyanaMitta" },
+];
+
+const KM_SUBS: { key: KmSub; label: string }[] = [
+  { key: "lunas", label: "Sudah dibayar" },
+  { key: "belum", label: "Belum lunas" },
 ];
 
 const fmtRp = (n: string | number) =>
@@ -59,18 +64,24 @@ export default function DanaPage() {
   const [activeTab, setActiveTab] = useState("dana_perayaan");
   const [source, setSource] = useState<Source>("");
   const [view, setView] = useState<View>("kategori");
+  const [kmSub, setKmSub] = useState<KmSub>("lunas");
   const [paramsRead, setParamsRead] = useState(false);
   const [data, setData] = useState<DanaUmatResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { viharaId, ready: viharaReady } = useVihara();
 
-  // Tampilan & periode boleh dibawa lewat URL (?tampilan=km&mode=&year=&month=&sumber=),
+  // Tampilan & periode boleh dibawa lewat URL (?tampilan=km[&km=belum]&mode=&year=&month=&sumber=),
   // mis. dari kartu dashboard atau alamat lama /donasi-km.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get("tampilan") === "km") setView("km");
-    if (sp.get("tampilan") === "belum") setView("belum");
+    if (sp.get("km") === "belum") setKmSub("belum");
+    // Alamat lama ?tampilan=belum (tab terpisah sebelum digabung).
+    if (sp.get("tampilan") === "belum") {
+      setView("km");
+      setKmSub("belum");
+    }
     const s = sp.get("sumber");
     if (s === "km" || s === "manual") setSource(s);
     if (sp.get("mode") === "bulan") setMode("bulan");
@@ -85,7 +96,8 @@ export default function DanaPage() {
   useEffect(() => {
     if (!paramsRead) return;
     const sp = new URLSearchParams();
-    if (view === "km" || view === "belum") sp.set("tampilan", view);
+    if (view === "km") sp.set("tampilan", "km");
+    if (view === "km" && kmSub === "belum") sp.set("km", "belum");
     if (view === "kategori" && source) sp.set("sumber", source);
     if (mode === "bulan") {
       sp.set("mode", "bulan");
@@ -95,7 +107,7 @@ export default function DanaPage() {
     const qs = sp.toString();
     window.history.replaceState(window.history.state, "", qs ? `/dana?${qs}` : "/dana");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paramsRead, view, source, mode, year, month]);
+  }, [paramsRead, view, kmSub, source, mode, year, month]);
 
   useEffect(() => {
     if (!viharaReady || !paramsRead || view !== "kategori") return;
@@ -179,10 +191,10 @@ export default function DanaPage() {
       title="Penerimaan Dana Umat"
       subtitle={
         view === "km"
-          ? "Donasi dari platform KalyanaMitta per program"
-          : view === "belum"
+          ? kmSub === "belum"
             ? "Donasi KalyanaMitta yang belum lunas (hanya informasi)"
-            : "Rincian penerimaan per kategori dana"
+            : "Donasi dari platform KalyanaMitta per program"
+          : "Rincian penerimaan per kategori dana"
       }
       actions={periodSelector}
     >
@@ -199,7 +211,11 @@ export default function DanaPage() {
             type="button"
             role="tab"
             aria-selected={view === v.key}
-            onClick={() => setView(v.key)}
+            onClick={() => {
+              // Membuka tab KalyanaMitta selalu mulai dari "Sudah dibayar".
+              if (v.key === "km" && view !== "km") setKmSub("lunas");
+              setView(v.key);
+            }}
             className={`rounded-md px-3 py-1.5 text-[12px] font-semibold transition ${
               view === v.key
                 ? "bg-km-panel text-km-ink shadow-sm"
@@ -211,12 +227,38 @@ export default function DanaPage() {
         ))}
       </div>
 
-      {view === "km" ? (
+      {view === "km" && (
+        <div
+          className="mb-3 ml-2 inline-flex gap-1 align-top"
+          role="tablist"
+          aria-label="Status donasi KalyanaMitta"
+          data-testid="dana-km-sub"
+        >
+          {KM_SUBS.map((k) => (
+            <button
+              key={k.key}
+              type="button"
+              role="tab"
+              aria-selected={kmSub === k.key}
+              onClick={() => setKmSub(k.key)}
+              className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
+                kmSub === k.key
+                  ? "border-km-ink bg-km-ink text-km-panel"
+                  : "border-km-border-strong bg-km-panel text-km-ink-muted hover:text-km-ink"
+              }`}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === "km" && kmSub === "lunas" ? (
         <KmProgramView
           periode={{ mode, year, month, vihara_id: viharaId }}
           ready={viharaReady && paramsRead}
         />
-      ) : view === "belum" ? (
+      ) : view === "km" ? (
         <KmUnpaidView
           periode={{ mode, year, month, vihara_id: viharaId }}
           ready={viharaReady && paramsRead}
