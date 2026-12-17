@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Field, MoneyInput, Select } from "@/components/Field";
+import { Field, MoneyInput, Select, Textarea } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
@@ -16,6 +16,7 @@ import {
   AkunLawan,
   MatchedPair,
   OrganisasiOption,
+  PosisiSaldo,
   RunDetail,
   StatementLine,
   SuggestionCandidate,
@@ -212,6 +213,7 @@ export default function RekonsiliasiRunPage() {
 
         <CompleteBar
           run={run}
+          posisi={detail.posisi_saldo ?? null}
           editable={canFinalize && !completed}
           onCompleted={() => { reload(); setToast("Rekonsiliasi diselesaikan"); }}
           onError={setError}
@@ -564,6 +566,21 @@ function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
     }
   }
 
+  /** Simpan satu pasangan saran saja (tanpa menerapkan saran lain). */
+  async function terapkan() {
+    setBusy(true);
+    ctx.error(null);
+    try {
+      await matchLine(ctx.runId, { line_id: line.id, matched_type: system.type, matched_id: system.id });
+      ctx.toast("Pasangan disimpan");
+      ctx.reload();
+    } catch (err) {
+      ctx.error(errMsg(err, "Gagal menyimpan pasangan"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="grid grid-cols-2 border-b border-km-border last:border-b-0">
       <div className="flex items-center justify-between gap-2 border-r border-km-border px-3 py-2">
@@ -587,11 +604,16 @@ function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
           {persisted ? (
             <span className="text-[10px] font-medium text-km-green">✓ tersimpan</span>
           ) : (
-            <span className="text-[10px] font-medium text-km-blue" title="Saran otomatis — simpan dengan Terapkan Semua Match">saran</span>
+            <span className="text-[10px] font-medium text-km-blue" title="Saran otomatis — belum tersimpan. Simpan dengan Terapkan, atau Terapkan Semua Match">saran</span>
           )}
           <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
           {persisted && ctx.canMatch && (
             <LepasButton label="Lepas" title="Lepas pasangan ini" busy={busy} onClick={lepas} />
+          )}
+          {!persisted && ctx.canMatch && (
+            <Button size="sm" variant="primary" disabled={busy} onClick={terapkan} title="Simpan pasangan ini saja">
+              {busy ? "…" : "Terapkan"}
+            </Button>
           )}
         </div>
       </div>
@@ -1019,28 +1041,45 @@ function ApplyButton({
 
 function CompleteBar({
   run,
+  posisi,
   editable,
   onCompleted,
   onError,
 }: {
   run: RunDetail["run"];
+  posisi: PosisiSaldo | null;
   editable: boolean;
   onCompleted: () => void;
   onError: (msg: string | null) => void;
 }) {
-  const [closing, setClosing] = useState<number>(num(run.bank_closing_balance));
+  const [closing, setClosing] = useState<number | null>(
+    run.bank_closing_balance != null ? num(run.bank_closing_balance) : null,
+  );
+  const [konfirmasi, setKonfirmasi] = useState(false);
+  const [catatan, setCatatan] = useState("");
   const [pending, setPending] = useState(false);
+  const closingRef = useRef<HTMLInputElement>(null);
   const completed = run.status === "completed";
+  const akhir = fmtTgl(run.period_end ?? "");
 
-  const sistem = run.system_balance != null ? num(run.system_balance) : null;
-  const koran = run.bank_closing_balance != null ? num(run.bank_closing_balance) : null;
-  const selisih = sistem != null && koran != null ? koran - sistem : null;
+  const masukBelum = num(posisi?.belum_di_koran_masuk ?? 0);
+  const keluarBelum = num(posisi?.belum_di_koran_keluar ?? 0);
+  const buku = num(posisi?.saldo_buku_akhir ?? 0);
+  const disesuaikan = closing != null ? closing + masukBelum - keluarBelum : null;
+  const selisih = disesuaikan != null ? Math.round((disesuaikan - buku) * 100) / 100 : null;
+  const adaSelisih = selisih != null && Math.abs(selisih) >= 1;
+  const bisaSelesai =
+    editable && closing != null && (!adaSelisih || (konfirmasi && catatan.trim() !== ""));
 
   async function handleComplete() {
+    if (closing == null) return;
     setPending(true);
     onError(null);
     try {
-      await completeRun(run.id, closing ? { bank_closing_balance: closing } : {});
+      await completeRun(run.id, {
+        bank_closing_balance: closing,
+        ...(adaSelisih ? { konfirmasi_selisih: true, notes: catatan.trim() } : {}),
+      });
       onCompleted();
     } catch (err) {
       onError(errMsg(err, "Gagal menyelesaikan rekonsiliasi"));
@@ -1049,38 +1088,111 @@ function CompleteBar({
     }
   }
 
+  // Run selesai: tampilkan hasil yang tersimpan.
+  const sSistem = run.system_balance != null ? num(run.system_balance) : null;
+  const sKoran = run.bank_closing_balance != null ? num(run.bank_closing_balance) : null;
+  const sSesuai = run.adjusted_balance != null ? num(run.adjusted_balance) : sKoran;
+  const sSelisih = sSistem != null && sSesuai != null ? sSesuai - sSistem : null;
+
   return (
     <Card>
-      <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2.5 text-[11px] leading-relaxed text-km-blue-ink lg:max-w-[560px]">
+      <div className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1 rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2.5 text-[11px] leading-relaxed text-km-blue-ink lg:max-w-[560px]">
           Pencocokan otomatis berdasarkan <strong>jumlah sama</strong> dan{" "}
           <strong>tanggal terdekat (±3 hari)</strong>. Transfer dari KalyanaMitta dicocokkan lewat{" "}
           <strong>kode group</strong> (mis. GRP-26120001) di berita transfer. Mutasi koran tanpa dokumen di
           aplikasi ditandai <strong>Setoran tunai</strong> atau <strong>+ Jurnal</strong> (biaya admin, bunga).
           Jurnal settlement KM, setoran tunai, dan penyesuaian dibuat saat rekonsiliasi diselesaikan.
+          <br />
+          Saat diselesaikan, <strong>saldo akhir rekening koran</strong> (disesuaikan dengan transaksi aplikasi
+          yang belum muncul di bank) harus sama dengan <strong>saldo buku</strong> rekening per akhir bulan.
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          {completed ? (
-            <div className="text-right">
-              <p className="text-[11px] font-medium text-km-green">✓ Rekonsiliasi selesai{run.completed_at ? ` · ${fmtTgl(run.completed_at)}` : ""}</p>
-              <p className={`mt-0.5 text-[12px] font-medium ${selisih != null && Math.abs(selisih) >= 1 ? "text-km-red" : "text-km-ink-soft"}`}>
-                Saldo sistem: {sistem != null ? fmtRp(sistem) : "—"} · Saldo koran:{" "}
-                {koran != null ? fmtRp(koran) : "—"} · Selisih: {selisih != null ? fmtRp(selisih) : "—"}
-              </p>
+        {completed ? (
+          <div className="w-full shrink-0 text-right lg:w-[400px]" data-testid="rekon-hasil-saldo">
+            <p className="text-[11px] font-medium text-km-green">✓ Rekonsiliasi selesai{run.completed_at ? ` · ${fmtTgl(run.completed_at)}` : ""}</p>
+            <p className={`mt-0.5 text-[12px] font-medium ${sSelisih != null && Math.abs(sSelisih) >= 1 ? "text-km-red" : "text-km-ink-soft"}`}>
+              Saldo buku: {sSistem != null ? fmtRp(sSistem) : "—"} · Saldo koran: {sKoran != null ? fmtRp(sKoran) : "—"}
+              {sSesuai != null && sKoran != null && sSesuai !== sKoran ? ` (disesuaikan ${fmtRp(sSesuai)})` : ""} · Selisih:{" "}
+              {sSelisih != null ? fmtRp(sSelisih) : "—"}
+            </p>
+            {run.notes && <p className="mt-0.5 text-[11px] text-km-ink-muted">Catatan: {run.notes}</p>}
+          </div>
+        ) : (
+          <div className="w-full shrink-0 space-y-2 lg:w-[400px]" data-testid="rekon-cek-saldo">
+            <label className="flex flex-col gap-1">
+              <span className="text-[10px] font-medium text-km-ink-soft">
+                Saldo akhir rekening koran per {akhir} <span className="text-km-red">*</span>
+              </span>
+              <MoneyInput
+                ref={closingRef}
+                value={closing}
+                showZero
+                placeholder="Ketik sesuai rekening koran bank"
+                onChange={(v) => setClosing(closingRef.current?.value.trim() ? v : null)}
+                disabled={!editable}
+                aria-label="Saldo akhir rekening koran"
+              />
+            </label>
+            <div className="rounded-lg border border-km-border px-3 py-2 text-[11px] tabular-nums">
+              <BarisSaldo label="Saldo akhir rekening koran" nilai={closing != null ? fmtRp(closing) : "—"} />
+              <BarisSaldo label="+ Uang masuk di aplikasi, belum di koran" nilai={fmtRp(masukBelum)} />
+              <BarisSaldo label="− Uang keluar di aplikasi, belum di koran" nilai={fmtRp(keluarBelum)} />
+              <BarisSaldo label="Saldo koran disesuaikan" nilai={disesuaikan != null ? fmtRp(disesuaikan) : "—"} tebal />
+              <BarisSaldo label={`Saldo buku per ${akhir}`} nilai={fmtRp(buku)} tebal />
+              {posisi && num(posisi.jurnal_saat_selesai) !== 0 && (
+                <p className="text-right text-[10px] text-km-ink-muted">
+                  termasuk jurnal yang dibuat saat selesai {fmtRp(num(posisi.jurnal_saat_selesai))}
+                </p>
+              )}
+              <div className="mt-1 flex justify-between border-t border-km-border pt-1 font-semibold">
+                <span>Selisih</span>
+                <span className={selisih == null ? "text-km-ink-muted" : adaSelisih ? "text-km-red" : "text-km-green"} data-testid="rekon-selisih">
+                  {selisih == null ? "—" : adaSelisih ? fmtRp(selisih) : "Cocok ✓"}
+                </span>
+              </div>
             </div>
-          ) : (
-            <>
-              <label className="flex min-w-[180px] flex-col gap-1">
-                <span className="text-[10px] font-medium text-km-ink-soft">Saldo akhir rekening koran</span>
-                <MoneyInput value={closing} onChange={setClosing} disabled={!editable} aria-label="Saldo akhir rekening koran" />
-              </label>
-              <Button variant="success" disabled={!editable || pending} onClick={handleComplete}>
+            {posisi && posisi.saran_belum_diterapkan > 0 && (
+              <p className="text-[11px] text-km-amber-ink">
+                {posisi.saran_belum_diterapkan} saran belum diterapkan — masih dihitung belum ada di koran. Terapkan dulu
+                bila pasangannya benar.
+              </p>
+            )}
+            {adaSelisih && editable && (
+              <div className="space-y-1.5 rounded-lg border border-km-red-soft bg-km-red-soft px-3 py-2 text-[11px] text-km-red">
+                <p>
+                  Ada selisih {fmtRp(Math.abs(selisih ?? 0))}. Periksa mutasi yang belum dicocokkan. Bila tetap ingin
+                  menyelesaikan, tulis alasannya.
+                </p>
+                <Textarea
+                  value={catatan}
+                  onChange={(e) => setCatatan(e.target.value)}
+                  rows={2}
+                  placeholder="Alasan selisih (wajib)"
+                  aria-label="Catatan selisih"
+                />
+                <label className="flex items-center gap-1.5 text-km-ink">
+                  <input type="checkbox" checked={konfirmasi} onChange={(e) => setKonfirmasi(e.target.checked)} />
+                  Tetap selesaikan dengan selisih
+                </label>
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button variant="success" disabled={!bisaSelesai || pending} onClick={handleComplete}>
                 {pending ? "Menyimpan…" : "Selesaikan Rekonsiliasi"}
               </Button>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
+  );
+}
+
+function BarisSaldo({ label, nilai, tebal = false }: { label: string; nilai: string; tebal?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-3 ${tebal ? "font-semibold text-km-ink" : "text-km-ink-soft"}`}>
+      <span>{label}</span>
+      <span className="whitespace-nowrap">{nilai}</span>
+    </div>
   );
 }
