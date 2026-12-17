@@ -12,8 +12,11 @@ import { Toast } from "@/components/Toast";
 import { fmtTanggal } from "@/lib/tanggal";
 import { useAuth } from "@/lib/useAuth";
 import {
+  KmDonationStatus,
   KmProgram,
   KmProgramDonation,
+  KmProgramFilter,
+  KmProgramList,
   listKmProgramDonations,
   listKmPrograms,
   mergeKmProgram,
@@ -28,6 +31,22 @@ const STATUS_TONE: Record<string, "warn" | "info" | "success"> = {
   ditransfer: "info",
   settled: "success",
 };
+
+/** Kartu posisi uang, sekaligus filter (klik untuk menyaring, klik lagi untuk melepas). */
+const STATUS_KARTU: { key: KmDonationStatus; label: string; tone: string }[] = [
+  { key: "paid", label: "Di KalyanaMitta", tone: "text-km-amber-ink" },
+  { key: "ditransfer", label: "Sudah ditransfer", tone: "text-km-blue-ink" },
+  { key: "settled", label: "Masuk rekening", tone: "text-km-green" },
+];
+
+const KATEGORI = [
+  { key: "dana_operasional", label: "Dana Operasional" },
+  { key: "dana_bhikkhu", label: "Dana Bhikkhu" },
+  { key: "dana_perayaan", label: "Dana Perayaan" },
+  { key: "dana_paramita", label: "Dana Paramita" },
+];
+
+const FILTER_AWAL = { cari: "", kategori: "", status: "" as KmDonationStatus | "" };
 
 export type KmPeriode = { mode: "ytd" | "bulan"; year: number; month: number; vihara_id: number | null };
 
@@ -45,6 +64,9 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
   const [rows, setRows] = useState<KmProgram[]>([]);
   const [total, setTotal] = useState(0);
   const [count, setCount] = useState(0);
+  const [byStatus, setByStatus] = useState<KmProgramList["by_status"]>();
+  const [f, setF] = useState({ ...FILTER_AWAL });
+  const [cari, setCari] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -52,25 +74,37 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // Pencarian dikirim setelah berhenti mengetik sebentar.
+  useEffect(() => {
+    const t = setTimeout(() => setCari(f.cari.trim()), 400);
+    return () => clearTimeout(t);
+  }, [f.cari]);
+
+  const filter: KmProgramFilter = { cari, kategori: f.kategori, status: f.status };
+  const adaFilter = Boolean(f.cari || f.kategori || f.status);
+
   useEffect(() => {
     if (!ready) return;
     let alive = true;
     setLoading(true);
     setError(null);
     setOpen(null);
-    listKmPrograms({ mode, year, month, vihara_id: viharaId })
+    listKmPrograms({ mode, year, month, vihara_id: viharaId }, { cari, kategori: f.kategori, status: f.status })
       .then((r) => {
         if (!alive) return;
         setRows(r.data);
         setTotal(r.total);
         setCount(r.donation_count);
+        setByStatus(r.by_status);
+        // Hasil saringan tinggal satu program → langsung buka rinciannya.
+        if ((cari || f.kategori || f.status) && r.data.length === 1) setOpen(r.data[0].id);
       })
       .catch((e) => alive && setError(e instanceof Error ? e.message : "Gagal memuat"))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [mode, year, month, viharaId, ready, reloadKey]);
+  }, [mode, year, month, viharaId, ready, reloadKey, cari, f.kategori, f.status]);
 
   return (
     <div data-testid="dana-view-km">
@@ -79,14 +113,66 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
         <p className="mb-3 rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink">{error}</p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-3 grid grid-cols-3 gap-3">
         <Stat label="Total donasi" value={fmtRp(total)} tone="text-km-green" />
         <Stat label="Jumlah donasi" value={String(count)} />
         <Stat label="Program" value={String(rows.length)} />
-        <Stat
-          label="Sudah masuk rekening"
-          value={fmtRp(rows.reduce((s, r) => s + r.total_settled, 0))}
-        />
+      </div>
+
+      {/* Posisi uang sekaligus filter: klik untuk menyaring, klik lagi untuk melepas. */}
+      <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Filter posisi uang">
+        {STATUS_KARTU.map((k) => {
+          const aktif = f.status === k.key;
+          const s = byStatus?.[k.key];
+          return (
+            <button
+              key={k.key}
+              type="button"
+              aria-pressed={aktif}
+              data-testid={`sudah-bayar-status-${k.key}`}
+              onClick={() => setF({ ...f, status: aktif ? "" : k.key })}
+              className={`rounded-xl border px-3 py-2 text-left transition ${
+                aktif ? "border-km-ink bg-km-panel shadow-sm" : "border-km-border bg-km-panel hover:border-km-border-strong"
+              }`}
+            >
+              <span className="flex items-center justify-between">
+                <span className="text-[11px] text-km-ink-muted">{k.label}</span>
+                <span className="text-[11px] text-km-ink-muted">{s?.count ?? 0} donasi</span>
+              </span>
+              <span className={`block text-[15px] font-semibold tabular-nums ${k.tone}`}>{fmtRp(s?.amount ?? 0)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <div className="min-w-[220px] flex-[2]">
+          <Input
+            aria-label="Cari donasi"
+            data-testid="sudah-bayar-cari"
+            placeholder="Cari no. pesanan, nama donatur, no. telepon, program…"
+            value={f.cari}
+            onChange={(e) => setF({ ...f, cari: e.target.value })}
+          />
+        </div>
+        <div className="min-w-[180px] flex-1">
+          <Select
+            aria-label="Kategori dana"
+            data-testid="sudah-bayar-kategori"
+            value={f.kategori}
+            onChange={(e) => setF({ ...f, kategori: e.target.value })}
+          >
+            <option value="">Semua kategori dana</option>
+            {KATEGORI.map((k) => (
+              <option key={k.key} value={k.key}>{k.label}</option>
+            ))}
+          </Select>
+        </div>
+        {adaFilter && (
+          <Button size="sm" variant="default" data-testid="sudah-bayar-reset" onClick={() => setF({ ...FILTER_AWAL })}>
+            Reset filter
+          </Button>
+        )}
       </div>
 
       <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
@@ -108,7 +194,9 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
               {!loading && rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-3 py-10 text-center text-km-ink-muted">
-                    Belum ada donasi KalyanaMitta pada periode ini.
+                    {adaFilter
+                      ? "Tidak ada donasi yang cocok dengan pencarian/filter."
+                      : "Belum ada donasi KalyanaMitta pada periode ini."}
                   </td>
                 </tr>
               )}
@@ -119,6 +207,7 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
                   expanded={open === p.id}
                   onToggle={() => setOpen(open === p.id ? null : p.id)}
                   periode={periode}
+                  filter={filter}
                   onRename={isOperator && p.id !== 0 ? () => setEdit({ kind: "rename", program: p }) : undefined}
                   onMerge={isOperator && p.id !== 0 ? () => setEdit({ kind: "merge", program: p }) : undefined}
                 />
@@ -160,6 +249,7 @@ function ProgramRow({
   expanded,
   onToggle,
   periode,
+  filter,
   onRename,
   onMerge,
 }: {
@@ -167,6 +257,7 @@ function ProgramRow({
   expanded: boolean;
   onToggle: () => void;
   periode: KmPeriode;
+  filter: KmProgramFilter;
   onRename?: () => void;
   onMerge?: () => void;
 }) {
@@ -175,11 +266,11 @@ function ProgramRow({
   useEffect(() => {
     if (!expanded) return;
     setItems(null);
-    listKmProgramDonations(p.id, periode)
+    listKmProgramDonations(p.id, periode, filter)
       .then(setItems)
       .catch(() => setItems([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expanded, p.id, periode.mode, periode.year, periode.month, periode.vihara_id]);
+  }, [expanded, p.id, periode.mode, periode.year, periode.month, periode.vihara_id, filter.cari, filter.kategori, filter.status]);
 
   return (
     <>
@@ -237,7 +328,12 @@ function ProgramRow({
                       <td className="py-1 pr-2 whitespace-nowrap">{fmtTanggal(d.date)}</td>
                       <td className="py-1 pr-2">{d.session ?? "—"}</td>
                       <td className="py-1 pr-2">{d.vihara_name ?? "—"}</td>
-                      <td className="py-1 pr-2">{d.donor_name ?? "Anonim"}</td>
+                      <td className="py-1 pr-2">
+                        {d.donor_name ?? "Anonim"}
+                        {d.donor_phone && (
+                          <div className="whitespace-nowrap text-[10px] text-km-ink-muted">{d.donor_phone}</div>
+                        )}
+                      </td>
                       <td className="py-1 pr-2">
                         <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{d.status_label}</Badge>
                       </td>
