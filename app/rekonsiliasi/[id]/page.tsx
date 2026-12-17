@@ -11,6 +11,7 @@ import { Field, MoneyInput, Select } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
+import { MONTHS_ID } from "@/lib/laporanKeuangan";
 import {
   AkunLawan,
   MatchedPair,
@@ -353,11 +354,24 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
   const sistem = arah === "masuk" ? totals.sistem_masuk : totals.sistem_keluar;
   const koran = arah === "masuk" ? totals.koran_masuk : totals.koran_keluar;
   const belum = hanyaSistem.length + hanyaKoran.length;
+  // Dokumen bulan lalu yang terbawa: tampil di daftar tapi bukan mutasi
+  // periode ini, jadi tidak ikut angka "Tercatat di aplikasi".
+  const terbawa = hanyaSistem.filter((s) => s.carried);
+  const totalTerbawa = terbawa.reduce((t, s) => t + num(s.amount), 0);
 
   return (
     <div className="space-y-3.5 p-3.5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Metric label="Tercatat di aplikasi" value={fmtRp(sistem)} tone={arah === "masuk" ? "green" : "red"} />
+        <Metric
+          label={`Tercatat di aplikasi (${bulanSingkat(detail.run.period_month)})`}
+          value={fmtRp(sistem)}
+          tone={arah === "masuk" ? "green" : "red"}
+          note={
+            terbawa.length > 0
+              ? `+ ${terbawa.length} item bulan lalu ${fmtRp(totalTerbawa)} belum cocok`
+              : undefined
+          }
+        />
         <Metric label="Di rekening koran" value={fmtRp(koran)} tone={arah === "masuk" ? "green" : "red"} />
         <Metric
           label="Belum cocok"
@@ -459,14 +473,36 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: string; tone: "green" | "red" | "amber" }) {
+function Metric({
+  label,
+  value,
+  tone,
+  note,
+}: {
+  label: string;
+  value: string;
+  tone: "green" | "red" | "amber";
+  note?: string;
+}) {
   const warna = tone === "green" ? "text-km-green" : tone === "red" ? "text-km-red" : "text-km-amber-ink";
   return (
     <div className="rounded-lg border border-km-border px-3.5 py-2.5">
       <p className="text-[10px] uppercase tracking-wider text-km-ink-muted">{label}</p>
       <p className={`mt-0.5 text-[16px] font-semibold tabular-nums ${warna}`}>{value}</p>
+      {note && (
+        <p className="mt-0.5 text-[11px] text-km-amber-ink" data-testid="metric-note">
+          {note}
+        </p>
+      )}
     </div>
   );
+}
+
+/** "2026-12" → "Des 2026". */
+function bulanSingkat(periodMonth: string): string {
+  const [y, m] = periodMonth.split("-").map(Number);
+  const nama = MONTHS_ID[m - 1];
+  return nama ? `${nama.slice(0, 3)} ${y}` : periodMonth;
 }
 
 function SummaryTag({ bg, color, children }: { bg: string; color: string; children: React.ReactNode }) {
