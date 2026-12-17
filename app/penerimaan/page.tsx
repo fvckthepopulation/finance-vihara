@@ -393,17 +393,6 @@ function IsiPenerimaan() {
                 onError={setError}
               />
             </Field>
-            <Field label="No. Telepon Donatur" hint="Opsional, untuk menghubungi donatur.">
-              <Input
-                type="tel"
-                inputMode="tel"
-                maxLength={30}
-                aria-label="No. telepon donatur"
-                placeholder="mis. 0812-3456-7890"
-                value={telepon}
-                onChange={(e) => setTelepon(e.target.value)}
-              />
-            </Field>
             <Field label="Kategori Dana *">
               <Select
                 required
@@ -418,6 +407,17 @@ function IsiPenerimaan() {
                   </option>
                 ))}
               </Select>
+            </Field>
+            <Field label="No. Telepon Donatur" hint="Opsional, untuk menghubungi donatur.">
+              <Input
+                type="tel"
+                inputMode="tel"
+                maxLength={30}
+                aria-label="No. telepon donatur"
+                placeholder="mis. 0812-3456-7890"
+                value={telepon}
+                onChange={(e) => setTelepon(e.target.value)}
+              />
             </Field>
             <Field label="Nama Penerimaan *">
               <Select

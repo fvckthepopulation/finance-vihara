@@ -386,7 +386,7 @@ export default function DanaPage() {
                         <Td>
                           {r.donor || r.name}
                           {r.donor_phone && (
-                            <div className="text-[11px] text-km-ink-muted" data-testid="donor-phone">
+                            <div className="whitespace-nowrap text-[11px] text-km-ink-muted" data-testid="donor-phone">
                               {r.donor_phone}
                             </div>
                           )}
