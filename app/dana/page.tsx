@@ -383,7 +383,14 @@ export default function DanaPage() {
                             <div className="text-[10px] text-km-ink-muted">{r.program_session}</div>
                           )}
                         </Td>
-                        <Td>{r.donor || r.name}</Td>
+                        <Td>
+                          {r.donor || r.name}
+                          {r.donor_phone && (
+                            <div className="whitespace-nowrap text-[11px] text-km-ink-muted" data-testid="donor-phone">
+                              {r.donor_phone}
+                            </div>
+                          )}
+                        </Td>
                         <Td>{r.received_by ?? "—"}</Td>
                         <Td>
                           <DanaTag category={activeConfig.category} />

@@ -63,6 +63,7 @@ const MODUL: ModulTransaksi<Penerimaan> = {
         : (data.destination_account?.name ?? data.destination_account_code ?? "—"),
     ],
     ["Donatur / Sumber", data.source_payee?.name ?? data.source_name ?? "—"],
+    ["No. Telepon Donatur", data.source_phone || "—"],
     ["No. Bukti / Referensi", data.reference ?? "—"],
     ["Diterima oleh", data.received_by ?? "—"],
     ["Catatan", data.description ?? "—"],

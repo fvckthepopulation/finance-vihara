@@ -46,6 +46,7 @@ export type Penerimaan = {
   vihara_id: number | null;
   source_payee_id: number | null;
   source_name: string | null;
+  source_phone?: string | null;
   received_by: string | null;
   credit_account_code: string | null;
   reference: string | null;
@@ -138,6 +139,7 @@ export type CreatePenerimaanInput = {
   entity_id?: number;
   source_payee_id?: number | null;
   source_name?: string | null;
+  source_phone?: string | null;
   credit_account_code?: string | null;
   reference?: string | null;
   /** Boleh kosong HANYA saat draft: true. */

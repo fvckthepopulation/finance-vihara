@@ -9,6 +9,8 @@ export type DanaUmatRow = {
   date: string;
   name: string;
   donor: string | null;
+  /** No. telepon donatur (KalyanaMitta atau isian form), bisa kosong. */
+  donor_phone?: string | null;
   received_by: string | null;
   method: string;
   source: "km" | "manual";
