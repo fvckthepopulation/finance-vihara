@@ -26,6 +26,10 @@ export type ReconciliationRun = {
   completed_at: string | null;
   /** Saldo buku/sistem — opsional, tersedia di detail run. */
   system_balance?: string | number | null;
+  /** Saldo koran disesuaikan (koran + masuk − keluar belum di bank) — run selesai. */
+  adjusted_balance?: string | number | null;
+  /** Akhir periode 'Y-m-d' — tersedia di detail run. */
+  period_end?: string;
   /** Akun COA rekening — tersedia di detail run. */
   account_code?: string | null;
   notes?: string | null;
@@ -139,6 +143,16 @@ export type MatchedPair = {
   status: "cocok" | "selisih";
 };
 
+export type PosisiSaldo = {
+  /** Saldo buku rekening per akhir periode, termasuk jurnal yang dibuat saat selesai. */
+  saldo_buku_akhir: number;
+  jurnal_saat_selesai: number;
+  /** Transaksi aplikasi s.d. akhir periode yang belum dipasangkan dengan koran. */
+  belum_di_koran_masuk: number;
+  belum_di_koran_keluar: number;
+  saran_belum_diterapkan: number;
+};
+
 export type RunDetail = {
   run: ReconciliationRun;
   statement_lines: StatementLine[];
@@ -154,6 +168,8 @@ export type RunDetail = {
     sistem_masuk: string | number;
     sistem_keluar: string | number;
   };
+  /** Bahan cek saldo akhir sebelum Selesaikan (null bila run sudah selesai). */
+  posisi_saldo?: PosisiSaldo | null;
   /** Organisasi pemakai rekening (untuk setoran tunai / penyesuaian). */
   organisasi?: OrganisasiOption[];
   /** Akun yang boleh jadi lawan jurnal penyesuaian. */
@@ -260,7 +276,7 @@ export const getSuggestions = (runId: number, lineId: number) =>
 
 export const completeRun = (
   runId: number,
-  payload: { bank_closing_balance?: number; notes?: string } = {},
+  payload: { bank_closing_balance: number; konfirmasi_selisih?: boolean; notes?: string },
 ) =>
   api<ReconciliationRun>(`/api/reconciliation/${runId}/complete`, {
     method: "POST",

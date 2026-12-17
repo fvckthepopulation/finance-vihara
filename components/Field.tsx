@@ -200,10 +200,13 @@ export const MoneyInput = forwardRef<
   Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
     value: number | string | null | undefined;
     onChange: (value: number) => void;
+    /** Tampilkan "0" untuk nilai 0 (null/undefined tetap kosong). Default: 0 tampil kosong. */
+    showZero?: boolean;
   }
->(function MoneyInput({ value, onChange, className = "", placeholder = "0", ...rest }, ref) {
+>(function MoneyInput({ value, onChange, className = "", placeholder = "0", showZero = false, ...rest }, ref) {
   const n = typeof value === "string" ? parseFloat(value) : value ?? 0;
-  const display = n && !Number.isNaN(n) ? Math.round(n).toLocaleString("id-ID") : "";
+  const tampil = !Number.isNaN(n) && (n !== 0 || (showZero && value != null && value !== ""));
+  const display = tampil ? Math.round(n).toLocaleString("id-ID") : "";
   return (
     <input
       ref={ref}
