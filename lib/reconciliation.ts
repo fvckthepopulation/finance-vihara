@@ -22,7 +22,12 @@ export type ReconciliationRun = {
   statement_count: number;
   matched_count: number;
   system_count: number;
+  /** Saldo akhir rekening koran — dibaca dari file yang diunggah, bukan diketik. */
   bank_closing_balance: string | number | null;
+  /** Tanggal saldo akhir itu (mutasi terakhir di file s/d akhir periode). */
+  bank_balance_date?: string | null;
+  /** Nama file sumber saldo akhir. */
+  bank_balance_file?: string | null;
   completed_at: string | null;
   /** Saldo buku/sistem — opsional, tersedia di detail run. */
   system_balance?: string | number | null;
@@ -108,11 +113,13 @@ export type StatementLine = {
   setoran_vihara_id?: number | null;
   penyesuaian_account_code?: string | null;
   penyesuaian_vihara_id?: number | null;
-  /** Jurnal yang lahir dari penanda — terisi setelah run diselesaikan. */
+  /** Jurnal yang lahir dari penanda — terisi setelah di-approve. */
   journal_entry_id?: number | null;
+  /** Pasangan sudah di-approve: jurnal rekonsiliasinya sudah diposting. */
+  approved_at?: string | null;
 };
 
-/** Penanda baris koran yang jurnalnya dibuat saat rekonsiliasi selesai. */
+/** Penanda baris koran yang jurnalnya dibuat saat di-approve. */
 export const TANDA_SETORAN_TUNAI = "setoran_tunai";
 export const TANDA_PENYESUAIAN = "penyesuaian";
 export const isTanda = (l: StatementLine) =>
@@ -185,6 +192,9 @@ export type ImportResult = {
   imported: number;
   skipped_duplicates: number;
   skipped_out_of_period: number;
+  saldo_koran?: { saldo_akhir: string | number | null; tanggal: string | null; file: string | null };
+  /** File tampak tidak lengkap / tidak memuat saldo. */
+  peringatan?: string | null;
 };
 
 /** Unggah file rekening koran CSV/XLSX (multipart, field `file`) — pakai
@@ -255,6 +265,37 @@ export const tandaiPenyesuaian = (
 export const batalkanPenyesuaian = (runId: number, lineId: number) =>
   api<StatementLine>(`/api/reconciliation/${runId}/lines/${lineId}/penyesuaian`, { method: "DELETE" });
 
+/**
+ * Approve pasangan terpilih: baris koran yang sudah berpasangan ({line_id})
+ * atau saran otomatis ({line_id, matched_type, matched_id}). Jurnal yang lahir
+ * dari rekonsiliasi (settlement KM, setoran tunai, penyesuaian) langsung
+ * diposting.
+ */
+export type ApprovePair = { line_id: number; matched_type?: string; matched_id?: number };
+
+export const approvePairs = (runId: number, pairs: ApprovePair[]) =>
+  api<{ approved: number }>(`/api/reconciliation/${runId}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ pairs }),
+  });
+
+/** Batalkan approve: jurnalnya dibalik, status di tempat lain dikembalikan. */
+export const batalApprove = (runId: number, lineId: number, alasan: string) =>
+  api<{ message?: string }>(`/api/reconciliation/${runId}/batal-approve`, {
+    method: "POST",
+    body: JSON.stringify({ line_id: lineId, alasan }),
+  });
+
+/** Lepas saran otomatis — tidak disarankan lagi. */
+export const tolakSaran = (
+  runId: number,
+  payload: { line_id: number; matched_type: string; matched_id: number },
+) =>
+  api<{ message?: string }>(`/api/reconciliation/${runId}/tolak-saran`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
 export const applyMatches = (runId: number) =>
   api<{ applied: number }>(`/api/reconciliation/${runId}/apply-matches`, {
     method: "POST",
@@ -276,7 +317,7 @@ export const getSuggestions = (runId: number, lineId: number) =>
 
 export const completeRun = (
   runId: number,
-  payload: { bank_closing_balance: number; konfirmasi_selisih?: boolean; notes?: string },
+  payload: { konfirmasi_selisih?: boolean; notes?: string },
 ) =>
   api<ReconciliationRun>(`/api/reconciliation/${runId}/complete`, {
     method: "POST",

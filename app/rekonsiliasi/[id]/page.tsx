@@ -7,13 +7,14 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Field, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Select, Textarea } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
 import { MONTHS_ID } from "@/lib/laporanKeuangan";
 import {
   AkunLawan,
+  ApprovePair,
   MatchedPair,
   OrganisasiOption,
   PosisiSaldo,
@@ -22,7 +23,8 @@ import {
   SuggestionCandidate,
   SystemRow,
   TANDA_SETORAN_TUNAI,
-  applyMatches,
+  approvePairs,
+  batalApprove,
   batalkanPenyesuaian,
   batalkanSetoranTunai,
   completeRun,
@@ -34,6 +36,7 @@ import {
   matchLine,
   tandaiPenyesuaian,
   tandaiSetoranTunai,
+  tolakSaran,
   unmatchLine,
 } from "@/lib/reconciliation";
 import { useAuth } from "@/lib/useAuth";
@@ -83,6 +86,8 @@ type Ctx = {
   detail: RunDetail;
   canImport: boolean;
   canMatch: boolean;
+  /** Approve / batalkan approve (memposting jurnal). */
+  canApprove: boolean;
   reload: () => void;
   toast: (msg: string) => void;
   error: (msg: string | null) => void;
@@ -140,15 +145,24 @@ export default function RekonsiliasiRunPage() {
     detail,
     canImport: canImport && !completed,
     canMatch: canMatch && !completed,
+    canApprove: canFinalize && !completed,
     reload,
     toast: setToast,
     error: setError,
   };
 
-  // Jumlah yang masih perlu diurus per arah, untuk lencana di tab.
-  const sisa = (arah: Arah) =>
+  // Jumlah yang masih perlu diurus per arah, untuk lencana di tab: yang
+  // belum cocok + pasangan yang belum di-approve.
+  const belumCocok = (arah: Arah) =>
     preview.only_system.filter((s) => s.direction === arah).length +
     preview.only_koran.filter((l) => lineDirection(l) === arah).length;
+  const belumApprove = (arah: Arah) =>
+    completed
+      ? 0
+      : preview.matched.filter((m) => lineDirection(m.line) === arah).length +
+        detail.statement_lines.filter(
+          (l) => l.matched_type != null && !l.approved_at && lineDirection(l) === arah,
+        ).length;
 
   return (
     <AppShell
@@ -173,7 +187,7 @@ export default function RekonsiliasiRunPage() {
           <UploadBox
             runId={id}
             jumlahBaris={detail.statement_lines.length}
-            onImported={(msg) => { reload(); setToast(msg); }}
+            onImported={(msg, peringatan) => { reload(); setToast(msg); setError(peringatan ?? null); }}
             onError={setError}
           />
         )}
@@ -181,7 +195,13 @@ export default function RekonsiliasiRunPage() {
         <Card>
           <div role="tablist" className="flex gap-1 border-b border-km-border px-2">
             {(["masuk", "keluar"] as const).map((arah) => {
-              const n = sisa(arah);
+              const nCocok = belumCocok(arah);
+              const nApprove = belumApprove(arah);
+              const n = nCocok + nApprove;
+              const judul = [
+                nCocok > 0 ? `${nCocok} item belum cocok` : null,
+                nApprove > 0 ? `${nApprove} pasangan belum di-approve` : null,
+              ].filter(Boolean).join(" · ");
               return (
                 <button
                   key={arah}
@@ -200,7 +220,7 @@ export default function RekonsiliasiRunPage() {
                     className={`rounded-full px-1.5 py-px text-[10px] font-semibold ${
                       n > 0 ? "bg-km-amber-soft text-km-amber-ink" : "bg-km-green-soft text-km-green"
                     }`}
-                    title={n > 0 ? `${n} item belum cocok` : "Semua sudah cocok"}
+                    title={n > 0 ? judul : "Semua sudah cocok dan di-approve"}
                   >
                     {n > 0 ? n : "✓"}
                   </span>
@@ -235,7 +255,7 @@ function UploadBox({
 }: {
   runId: number;
   jumlahBaris: number;
-  onImported: (msg: string) => void;
+  onImported: (msg: string, peringatan?: string | null) => void;
   onError: (msg: string | null) => void;
 }) {
   const [drag, setDrag] = useState(false);
@@ -250,7 +270,8 @@ function UploadBox({
       const bagian = [`${r.imported} baris baru masuk`];
       if (r.skipped_duplicates) bagian.push(`${r.skipped_duplicates} sudah ada (dilewati)`);
       if (r.skipped_out_of_period) bagian.push(`${r.skipped_out_of_period} di luar periode`);
-      onImported(bagian.join(" · "));
+      if (r.saldo_koran?.saldo_akhir != null) bagian.push(`saldo akhir ${fmtRp(r.saldo_koran.saldo_akhir)}`);
+      onImported(bagian.join(" · "), r.peringatan);
     } catch (err) {
       onError(errMsg(err, "Gagal mengunggah file rekening koran"));
     } finally {
@@ -308,7 +329,8 @@ function UploadBox({
         {importing ? "Mengunggah…" : jumlahBaris > 0 ? "Unggah lagi file rekening koran" : "Unggah file rekening koran"}
       </p>
       <p className="mt-0.5 text-[11px] text-km-ink-muted">
-        Tarik file ke sini atau klik untuk memilih · CSV atau Excel (.xlsx) dari BCA, Mandiri, atau format umum · format dikenali otomatis
+        Tarik file ke sini atau klik untuk memilih · CSV atau Excel (.xlsx) dari BCA, Mandiri, atau format umum · format dikenali otomatis ·
+        sertakan kolom <strong>Saldo</strong> (atau baris Saldo Akhir) — saldo akhir rekonsiliasi diambil dari file
       </p>
       {jumlahBaris > 0 && (
         <p className="mt-1.5 text-[11px] text-km-ink-soft">
@@ -353,6 +375,8 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
 
   const nCocok = cocok.filter((m) => m.status === "cocok").length;
   const nSelisih = cocok.filter((m) => m.status === "selisih").length;
+  const nApproved =
+    cocok.filter((m) => m.line.approved_at).length + ditandai.filter((l) => l.approved_at).length;
   const sistem = arah === "masuk" ? totals.sistem_masuk : totals.sistem_keluar;
   const koran = arah === "masuk" ? totals.koran_masuk : totals.koran_keluar;
   const belum = hanyaSistem.length + hanyaKoran.length;
@@ -360,6 +384,63 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
   // periode ini, jadi tidak ikut angka "Tercatat di aplikasi".
   const terbawa = hanyaSistem.filter((s) => s.carried);
   const totalTerbawa = terbawa.reduce((t, s) => t + num(s.amount), 0);
+
+  // Pasangan yang bisa di-approve: saran (dikirim lengkap dengan dokumennya),
+  // pasangan tersimpan, dan penandaan — yang belum di-approve.
+  const calon = new Map<number, ApprovePair>();
+  for (const m of cocok) {
+    if (m.line.approved_at) continue;
+    calon.set(
+      m.line.id,
+      m.line.matched_type != null
+        ? { line_id: m.line.id, matched_type: m.line.matched_type, matched_id: m.line.matched_id ?? undefined }
+        : { line_id: m.line.id, matched_type: m.system.type, matched_id: m.system.id },
+    );
+  }
+  for (const l of ditandai) if (!l.approved_at) calon.set(l.id, { line_id: l.id });
+
+  const [pilih, setPilih] = useState<Set<number>>(() => new Set());
+  const [approving, setApproving] = useState(false);
+  const dipilih = [...calon.keys()].filter((id) => pilih.has(id));
+  const semua = calon.size > 0 && dipilih.length === calon.size;
+  const sel: Pilihan = {
+    aktif: ctx.canApprove,
+    has: (id) => pilih.has(id),
+    toggle: (id) =>
+      setPilih((p) => {
+        const n = new Set(p);
+        if (n.has(id)) n.delete(id);
+        else n.add(id);
+        return n;
+      }),
+  };
+
+  async function approve() {
+    const pairs = dipilih.map((id) => calon.get(id)!).filter(Boolean);
+    if (pairs.length === 0) return;
+    setApproving(true);
+    ctx.error(null);
+    try {
+      const ok = await dialog.confirm({
+        title: `Approve ${pairs.length} pasangan`,
+        message:
+          "Pasangan yang di-approve dianggap sudah direkonsiliasi. Jurnal yang lahir dari rekonsiliasi langsung diposting " +
+          "(komisi & uang masuk settlement KalyanaMitta, setoran tunai, penyesuaian), donasi KalyanaMitta menjadi " +
+          "settled, dan KalyanaMitta dikabari.\nBisa dibatalkan nanti lewat tombol Batalkan (jurnalnya dibalik).",
+        confirmLabel: "Approve",
+        tone: "success",
+        action: () => approvePairs(ctx.runId, pairs),
+      });
+      if (!ok) return;
+      setPilih(new Set());
+      ctx.toast(`${pairs.length} pasangan di-approve`);
+      ctx.reload();
+    } catch (err) {
+      ctx.error(errMsg(err, "Gagal meng-approve pasangan"));
+    } finally {
+      setApproving(false);
+    }
+  }
 
   return (
     <div className="space-y-3.5 p-3.5">
@@ -382,6 +463,34 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
         />
       </div>
 
+      {ctx.canApprove && calon.size > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-km-blue-soft bg-km-blue-soft px-3 py-2"
+          data-testid="approve-bar"
+        >
+          <label className="flex items-center gap-2 text-[12px] font-medium text-km-blue-ink">
+            <input
+              type="checkbox"
+              checked={semua}
+              ref={(el) => {
+                if (el) el.indeterminate = dipilih.length > 0 && !semua;
+              }}
+              onChange={() => setPilih(semua ? new Set() : new Set(calon.keys()))}
+              aria-label="Pilih semua pasangan yang belum di-approve"
+            />
+            Pilih semua ({calon.size} belum di-approve)
+          </label>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[11px] text-km-blue-ink sm:inline">
+              Centang pasangan yang benar, lalu Approve — jurnalnya langsung diposting.
+            </span>
+            <Button size="sm" variant="success" disabled={dipilih.length === 0 || approving} onClick={approve}>
+              {approving ? "Memproses…" : `Approve (${dipilih.length})`}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* ── Sudah cocok ── */}
       <div className="overflow-hidden rounded-lg border border-km-border">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-km-border bg-km-panel-soft px-3 py-2">
@@ -391,12 +500,8 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
             {nSelisih > 0 && (
               <SummaryTag bg="var(--km-amber-soft)" color="var(--km-amber-ink)">{nSelisih} Selisih</SummaryTag>
             )}
-            {ctx.canMatch && saran.length > 0 && (
-              <ApplyButton
-                runId={ctx.runId}
-                onDone={(n) => { ctx.reload(); ctx.toast(`${n} pasangan match diterapkan`); }}
-                onError={ctx.error}
-              />
+            {nApproved > 0 && (
+              <SummaryTag bg="var(--km-blue-soft)" color="var(--km-blue)">{nApproved} Di-approve</SummaryTag>
             )}
           </div>
         </div>
@@ -412,7 +517,7 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
           {cocok.length === 0 ? (
             <p className="px-4 py-6 text-center text-[12px] text-km-ink-muted">Belum ada item yang cocok</p>
           ) : (
-            cocok.map((m, i) => <MatchedRow key={`${m.line.id}-${i}`} pair={m} ctx={ctx} />)
+            cocok.map((m, i) => <MatchedRow key={`${m.line.id}-${i}`} pair={m} ctx={ctx} sel={sel} />)
           )}
         </div>
       </div>
@@ -423,13 +528,11 @@ function TabArah({ arah, ctx }: { arah: Arah; ctx: Ctx }) {
           <div className="border-b border-km-border bg-km-panel-soft px-3 py-2">
             <p className="text-[12px] font-medium text-km-ink-soft">Ditandai tanpa dokumen di aplikasi</p>
             <p className="text-[10.5px] text-km-ink-muted">
-              {detail.run.status === "completed"
-                ? "Jurnalnya sudah dibuat saat rekonsiliasi diselesaikan."
-                : "Jurnalnya dibuat saat rekonsiliasi diselesaikan. Sebelum itu penandaan masih bisa dibatalkan."}
+              Jurnalnya diposting saat di-approve. Sebelum itu penandaan masih bisa dibatalkan.
             </p>
           </div>
           <div data-testid="ditandai-body">
-            {ditandai.map((l) => <TandaRow key={l.id} line={l} ctx={ctx} />)}
+            {ditandai.map((l) => <TandaRow key={l.id} line={l} ctx={ctx} sel={sel} />)}
             {yatim.map((l) => <YatimRow key={l.id} line={l} ctx={ctx} />)}
           </div>
         </div>
@@ -528,6 +631,43 @@ function Terbawa({ row }: { row: SystemRow }) {
   );
 }
 
+/** Pilihan pasangan untuk di-approve (state di TabArah). */
+type Pilihan = { aktif: boolean; has: (lineId: number) => boolean; toggle: (lineId: number) => void };
+
+/** Kotak centang di depan pasangan yang belum di-approve. */
+function Centang({ line, sel }: { line: StatementLine; sel: Pilihan }) {
+  if (!sel.aktif || line.approved_at) return <span className="w-[13px] shrink-0" aria-hidden />;
+  return (
+    <input
+      type="checkbox"
+      className="shrink-0"
+      checked={sel.has(line.id)}
+      onChange={() => sel.toggle(line.id)}
+      aria-label={`Pilih pasangan ${line.description}`}
+    />
+  );
+}
+
+/** Batalkan approve: minta alasan, jurnal rekonsiliasinya dibalik. */
+async function batalkanApprove(ctx: Ctx, line: StatementLine) {
+  ctx.error(null);
+  const alasan = await dialog.prompt({
+    title: "Batalkan approve",
+    message:
+      "Jurnal yang diposting saat approve dibalik dengan jurnal pembalik bertanggal sama (jurnal aslinya tetap tercatat). " +
+      "Untuk transfer KalyanaMitta: pembayaran komisi dibatalkan, donasinya kembali \"ditransfer\", dan KalyanaMitta dikabari." +
+      "\nPasangannya tetap tersimpan — setelah ini bisa dilepas atau di-approve lagi.",
+    label: "Alasan pembatalan",
+    placeholder: "Mis. salah pasangan transfer",
+    confirmLabel: "Batalkan approve",
+    tone: "danger",
+    action: (a) => batalApprove(ctx.runId, line.id, a),
+  });
+  if (alasan == null) return;
+  ctx.toast("Approve dibatalkan, jurnalnya sudah dibalik");
+  ctx.reload();
+}
+
 /** Tombol kecil untuk melepas pasangan / membatalkan penanda. */
 function LepasButton({ label, title, onClick, busy }: { label: string; title: string; onClick: () => void; busy: boolean }) {
   return (
@@ -547,16 +687,19 @@ function LepasButton({ label, title, onClick, busy }: { label: string; title: st
 // Pasangan cocok (2 kolom sejajar)
 // ============================================================================
 
-function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
+function MatchedRow({ pair, ctx, sel }: { pair: MatchedPair; ctx: Ctx; sel: Pilihan }) {
   const { system, line, diff, status } = pair;
   const persisted = line.matched_type != null;
+  const approved = !!line.approved_at;
   const [busy, setBusy] = useState(false);
 
+  /** Lepas: pasangan tersimpan dibuka, saran ditolak — keduanya tidak disarankan lagi. */
   async function lepas() {
     setBusy(true);
     ctx.error(null);
     try {
-      await unmatchLine(ctx.runId, line.id);
+      if (persisted) await unmatchLine(ctx.runId, line.id);
+      else await tolakSaran(ctx.runId, { line_id: line.id, matched_type: system.type, matched_id: system.id });
       ctx.toast("Pasangan dilepas");
       ctx.reload();
     } catch (err) {
@@ -566,27 +709,24 @@ function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
     }
   }
 
-  /** Simpan satu pasangan saran saja (tanpa menerapkan saran lain). */
-  async function terapkan() {
+  async function batal() {
     setBusy(true);
-    ctx.error(null);
     try {
-      await matchLine(ctx.runId, { line_id: line.id, matched_type: system.type, matched_id: system.id });
-      ctx.toast("Pasangan disimpan");
-      ctx.reload();
-    } catch (err) {
-      ctx.error(errMsg(err, "Gagal menyimpan pasangan"));
+      await batalkanApprove(ctx, line);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="grid grid-cols-2 border-b border-km-border last:border-b-0">
+    <div className={`grid grid-cols-2 border-b border-km-border last:border-b-0 ${sel.has(line.id) ? "bg-km-blue-soft/40" : ""}`}>
       <div className="flex items-center justify-between gap-2 border-r border-km-border px-3 py-2">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] text-km-ink-soft">{system.name}</p>
-          <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}<Terbawa row={system} /></p>
+        <div className="flex min-w-0 items-center gap-2">
+          <Centang line={line} sel={sel} />
+          <div className="min-w-0">
+            <p className="truncate text-[11px] text-km-ink-soft">{system.name}</p>
+            <p className="text-[10px] text-km-ink-muted">{fmtTgl(system.date)}<Terbawa row={system} /></p>
+          </div>
         </div>
         <AmountText direction={system.direction} amount={system.amount} />
       </div>
@@ -601,23 +741,39 @@ function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
               Δ {fmtRp(diff)}
             </span>
           )}
-          {persisted ? (
-            <span className="text-[10px] font-medium text-km-green">✓ tersimpan</span>
-          ) : (
-            <span className="text-[10px] font-medium text-km-blue" title="Saran otomatis — belum tersimpan. Simpan dengan Terapkan, atau Terapkan Semua Match">saran</span>
-          )}
+          <StatusPasangan line={line} persisted={persisted} />
           <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
-          {persisted && ctx.canMatch && (
-            <LepasButton label="Lepas" title="Lepas pasangan ini" busy={busy} onClick={lepas} />
-          )}
-          {!persisted && ctx.canMatch && (
-            <Button size="sm" variant="primary" disabled={busy} onClick={terapkan} title="Simpan pasangan ini saja">
-              {busy ? "…" : "Terapkan"}
-            </Button>
-          )}
+          {approved
+            ? ctx.canApprove && (
+                <LepasButton label="Batalkan" title="Batalkan approve — jurnalnya dibalik" busy={busy} onClick={batal} />
+              )
+            : ctx.canMatch && <LepasButton label="Lepas" title="Bukan pasangannya — lepas" busy={busy} onClick={lepas} />}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Label status pasangan: saran → tersimpan → di-approve. */
+function StatusPasangan({ line, persisted }: { line: StatementLine; persisted: boolean }) {
+  if (line.approved_at) {
+    return (
+      <span className="text-[10px] font-semibold text-km-green" title={`Di-approve ${fmtTgl(line.approved_at)} — jurnalnya sudah diposting`}>
+        ✓ di-approve
+      </span>
+    );
+  }
+  if (persisted) {
+    return (
+      <span className="text-[10px] font-medium text-km-ink-muted" title="Pasangan tersimpan, belum di-approve">
+        belum di-approve
+      </span>
+    );
+  }
+  return (
+    <span className="text-[10px] font-medium text-km-blue" title="Dipasangkan otomatis oleh sistem — centang lalu Approve, atau Lepas bila bukan pasangannya">
+      saran
+    </span>
   );
 }
 
@@ -625,7 +781,7 @@ function MatchedRow({ pair, ctx }: { pair: MatchedPair; ctx: Ctx }) {
 // Baris bertanda setoran tunai / penyesuaian
 // ============================================================================
 
-function TandaRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
+function TandaRow({ line, ctx, sel }: { line: StatementLine; ctx: Ctx; sel: Pilihan }) {
   const [busy, setBusy] = useState(false);
   const organisasi = ctx.detail.organisasi ?? [];
   const akun = ctx.detail.akun_lawan ?? [];
@@ -649,9 +805,20 @@ function TandaRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
     }
   }
 
+  async function batalApproveTanda() {
+    setBusy(true);
+    try {
+      await batalkanApprove(ctx, line);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex items-center justify-between gap-2 border-b border-km-border px-3 py-2 last:border-b-0">
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
+        <Centang line={line} sel={sel} />
+        <div className="min-w-0">
         <p className="truncate text-[11px] text-km-ink-soft">{line.description}</p>
         <p className="text-[10px] text-km-ink-muted">
           {fmtTgl(line.date)} ·{" "}
@@ -662,17 +829,16 @@ function TandaRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
           </span>
           {org ? ` · ${org.name}` : ""}
         </p>
+        </div>
       </div>
       <div className="flex flex-shrink-0 items-center gap-1.5">
-        {line.journal_entry_id ? (
-          <span className="text-[10px] font-medium text-km-green">✓ dijurnal</span>
-        ) : (
-          <span className="text-[10px] font-medium text-km-ink-muted">jurnal saat selesai</span>
-        )}
+        <StatusPasangan line={line} persisted />
         <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
-        {ctx.canMatch && !line.journal_entry_id && (
-          <LepasButton label="Batal" title="Batalkan penandaan" busy={busy} onClick={batal} />
-        )}
+        {line.approved_at
+          ? ctx.canApprove && (
+              <LepasButton label="Batalkan" title="Batalkan approve — jurnalnya dibalik" busy={busy} onClick={batalApproveTanda} />
+            )
+          : ctx.canMatch && <LepasButton label="Lepas" title="Batalkan penandaan" busy={busy} onClick={batal} />}
       </div>
     </div>
   );
@@ -1003,39 +1169,6 @@ function TandaModal({
 }
 
 // ============================================================================
-// Terapkan semua match
-// ============================================================================
-
-function ApplyButton({
-  runId,
-  onDone,
-  onError,
-}: {
-  runId: number;
-  onDone: (applied: number) => void;
-  onError: (msg: string | null) => void;
-}) {
-  const [pending, setPending] = useState(false);
-  async function handleApply() {
-    setPending(true);
-    onError(null);
-    try {
-      const r = await applyMatches(runId);
-      onDone(r.applied);
-    } catch (err) {
-      onError(errMsg(err, "Gagal menerapkan match"));
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <Button size="sm" variant="primary" disabled={pending} onClick={handleApply}>
-      {pending ? "Menerapkan…" : "Terapkan Semua Match"}
-    </Button>
-  );
-}
-
-// ============================================================================
 // Footer — info matching + selesaikan rekonsiliasi
 // ============================================================================
 
@@ -1052,13 +1185,11 @@ function CompleteBar({
   onCompleted: () => void;
   onError: (msg: string | null) => void;
 }) {
-  const [closing, setClosing] = useState<number | null>(
-    run.bank_closing_balance != null ? num(run.bank_closing_balance) : null,
-  );
+  // Saldo akhir rekening koran dibaca dari file yang diunggah — tidak diketik.
+  const closing = run.bank_closing_balance != null ? num(run.bank_closing_balance) : null;
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [catatan, setCatatan] = useState("");
   const [pending, setPending] = useState(false);
-  const closingRef = useRef<HTMLInputElement>(null);
   const completed = run.status === "completed";
   const akhir = fmtTgl(run.period_end ?? "");
 
@@ -1076,10 +1207,7 @@ function CompleteBar({
     setPending(true);
     onError(null);
     try {
-      await completeRun(run.id, {
-        bank_closing_balance: closing,
-        ...(adaSelisih ? { konfirmasi_selisih: true, notes: catatan.trim() } : {}),
-      });
+      await completeRun(run.id, adaSelisih ? { konfirmasi_selisih: true, notes: catatan.trim() } : {});
       onCompleted();
     } catch (err) {
       onError(errMsg(err, "Gagal menyelesaikan rekonsiliasi"));
@@ -1102,10 +1230,13 @@ function CompleteBar({
           <strong>tanggal terdekat (±3 hari)</strong>. Transfer dari KalyanaMitta dicocokkan lewat{" "}
           <strong>kode group</strong> (mis. GRP-26120001) di berita transfer. Mutasi koran tanpa dokumen di
           aplikasi ditandai <strong>Setoran tunai</strong> atau <strong>+ Jurnal</strong> (biaya admin, bunga).
-          Jurnal settlement KM, setoran tunai, dan penyesuaian dibuat saat rekonsiliasi diselesaikan.
+          Centang pasangan yang benar lalu <strong>Approve</strong>: jurnal settlement KM, setoran tunai, dan
+          penyesuaian langsung diposting. Approve bisa dibatalkan (jurnalnya dibalik).
           <br />
-          Saat diselesaikan, <strong>saldo akhir rekening koran</strong> (disesuaikan dengan transaksi aplikasi
-          yang belum muncul di bank) harus sama dengan <strong>saldo buku</strong> rekening per akhir bulan.
+          <strong>Selesaikan Rekonsiliasi</strong> untuk menutup bulan: <strong>saldo akhir rekening koran</strong>{" "}
+          (disesuaikan dengan transaksi aplikasi yang belum muncul di bank) harus sama dengan{" "}
+          <strong>saldo buku</strong> rekening per akhir bulan. Pasangan yang belum di-approve ikut di-approve, dan
+          setelah selesai tidak bisa diubah lagi.
         </div>
         {completed ? (
           <div className="w-full shrink-0 text-right lg:w-[400px]" data-testid="rekon-hasil-saldo">
@@ -1119,20 +1250,25 @@ function CompleteBar({
           </div>
         ) : (
           <div className="w-full shrink-0 space-y-2 lg:w-[400px]" data-testid="rekon-cek-saldo">
-            <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-medium text-km-ink-soft">
-                Saldo akhir rekening koran per {akhir} <span className="text-km-red">*</span>
-              </span>
-              <MoneyInput
-                ref={closingRef}
-                value={closing}
-                showZero
-                placeholder="Ketik sesuai rekening koran bank"
-                onChange={(v) => setClosing(closingRef.current?.value.trim() ? v : null)}
-                disabled={!editable}
-                aria-label="Saldo akhir rekening koran"
-              />
-            </label>
+            {closing != null ? (
+              <div className="rounded-lg border border-km-border bg-km-panel-soft px-3 py-2" data-testid="saldo-koran">
+                <p className="text-[10px] font-medium text-km-ink-soft">
+                  Saldo akhir menurut rekening koran
+                  {run.bank_balance_date ? ` per ${fmtTgl(run.bank_balance_date)}` : ""}
+                </p>
+                <p className="text-[15px] font-semibold tabular-nums text-km-ink">{fmtRp(closing)}</p>
+                {run.bank_balance_file && (
+                  <p className="truncate text-[10px] text-km-ink-muted" title={run.bank_balance_file}>
+                    dari file {run.bank_balance_file}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-km-amber bg-km-amber-soft px-3 py-2 text-[11px] text-km-amber-ink" data-testid="saldo-koran-kosong">
+                Saldo akhir rekening koran per {akhir} belum ada. Unggah file rekening koran yang memuat kolom{" "}
+                <strong>Saldo</strong> (atau baris Saldo Akhir) — saldonya dibaca otomatis.
+              </p>
+            )}
             <div className="rounded-lg border border-km-border px-3 py-2 text-[11px] tabular-nums">
               <BarisSaldo label="Saldo akhir rekening koran" nilai={closing != null ? fmtRp(closing) : "—"} />
               <BarisSaldo label="+ Uang masuk di aplikasi, belum di koran" nilai={fmtRp(masukBelum)} />
@@ -1141,7 +1277,7 @@ function CompleteBar({
               <BarisSaldo label={`Saldo buku per ${akhir}`} nilai={fmtRp(buku)} tebal />
               {posisi && num(posisi.jurnal_saat_selesai) !== 0 && (
                 <p className="text-right text-[10px] text-km-ink-muted">
-                  termasuk jurnal yang dibuat saat selesai {fmtRp(num(posisi.jurnal_saat_selesai))}
+                  termasuk jurnal pasangan yang belum di-approve {fmtRp(num(posisi.jurnal_saat_selesai))}
                 </p>
               )}
               <div className="mt-1 flex justify-between border-t border-km-border pt-1 font-semibold">
@@ -1153,7 +1289,7 @@ function CompleteBar({
             </div>
             {posisi && posisi.saran_belum_diterapkan > 0 && (
               <p className="text-[11px] text-km-amber-ink">
-                {posisi.saran_belum_diterapkan} saran belum diterapkan — masih dihitung belum ada di koran. Terapkan dulu
+                {posisi.saran_belum_diterapkan} saran belum di-approve — masih dihitung belum ada di koran. Approve dulu
                 bila pasangannya benar.
               </p>
             )}
