@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { Field, MoneyInput, Select, Textarea } from "@/components/Field";
+import { Field, Select, Textarea } from "@/components/Field";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { num } from "@/lib/kasBank";
@@ -187,7 +187,7 @@ export default function RekonsiliasiRunPage() {
           <UploadBox
             runId={id}
             jumlahBaris={detail.statement_lines.length}
-            onImported={(msg) => { reload(); setToast(msg); }}
+            onImported={(msg, peringatan) => { reload(); setToast(msg); setError(peringatan ?? null); }}
             onError={setError}
           />
         )}
@@ -255,7 +255,7 @@ function UploadBox({
 }: {
   runId: number;
   jumlahBaris: number;
-  onImported: (msg: string) => void;
+  onImported: (msg: string, peringatan?: string | null) => void;
   onError: (msg: string | null) => void;
 }) {
   const [drag, setDrag] = useState(false);
@@ -270,7 +270,8 @@ function UploadBox({
       const bagian = [`${r.imported} baris baru masuk`];
       if (r.skipped_duplicates) bagian.push(`${r.skipped_duplicates} sudah ada (dilewati)`);
       if (r.skipped_out_of_period) bagian.push(`${r.skipped_out_of_period} di luar periode`);
-      onImported(bagian.join(" · "));
+      if (r.saldo_koran?.saldo_akhir != null) bagian.push(`saldo akhir ${fmtRp(r.saldo_koran.saldo_akhir)}`);
+      onImported(bagian.join(" · "), r.peringatan);
     } catch (err) {
       onError(errMsg(err, "Gagal mengunggah file rekening koran"));
     } finally {
@@ -328,7 +329,8 @@ function UploadBox({
         {importing ? "Mengunggah…" : jumlahBaris > 0 ? "Unggah lagi file rekening koran" : "Unggah file rekening koran"}
       </p>
       <p className="mt-0.5 text-[11px] text-km-ink-muted">
-        Tarik file ke sini atau klik untuk memilih · CSV atau Excel (.xlsx) dari BCA, Mandiri, atau format umum · format dikenali otomatis
+        Tarik file ke sini atau klik untuk memilih · CSV atau Excel (.xlsx) dari BCA, Mandiri, atau format umum · format dikenali otomatis ·
+        sertakan kolom <strong>Saldo</strong> (atau baris Saldo Akhir) — saldo akhir rekonsiliasi diambil dari file
       </p>
       {jumlahBaris > 0 && (
         <p className="mt-1.5 text-[11px] text-km-ink-soft">
@@ -1183,13 +1185,11 @@ function CompleteBar({
   onCompleted: () => void;
   onError: (msg: string | null) => void;
 }) {
-  const [closing, setClosing] = useState<number | null>(
-    run.bank_closing_balance != null ? num(run.bank_closing_balance) : null,
-  );
+  // Saldo akhir rekening koran dibaca dari file yang diunggah — tidak diketik.
+  const closing = run.bank_closing_balance != null ? num(run.bank_closing_balance) : null;
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [catatan, setCatatan] = useState("");
   const [pending, setPending] = useState(false);
-  const closingRef = useRef<HTMLInputElement>(null);
   const completed = run.status === "completed";
   const akhir = fmtTgl(run.period_end ?? "");
 
@@ -1207,10 +1207,7 @@ function CompleteBar({
     setPending(true);
     onError(null);
     try {
-      await completeRun(run.id, {
-        bank_closing_balance: closing,
-        ...(adaSelisih ? { konfirmasi_selisih: true, notes: catatan.trim() } : {}),
-      });
+      await completeRun(run.id, adaSelisih ? { konfirmasi_selisih: true, notes: catatan.trim() } : {});
       onCompleted();
     } catch (err) {
       onError(errMsg(err, "Gagal menyelesaikan rekonsiliasi"));
@@ -1253,20 +1250,25 @@ function CompleteBar({
           </div>
         ) : (
           <div className="w-full shrink-0 space-y-2 lg:w-[400px]" data-testid="rekon-cek-saldo">
-            <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-medium text-km-ink-soft">
-                Saldo akhir rekening koran per {akhir} <span className="text-km-red">*</span>
-              </span>
-              <MoneyInput
-                ref={closingRef}
-                value={closing}
-                showZero
-                placeholder="Ketik sesuai rekening koran bank"
-                onChange={(v) => setClosing(closingRef.current?.value.trim() ? v : null)}
-                disabled={!editable}
-                aria-label="Saldo akhir rekening koran"
-              />
-            </label>
+            {closing != null ? (
+              <div className="rounded-lg border border-km-border bg-km-panel-soft px-3 py-2" data-testid="saldo-koran">
+                <p className="text-[10px] font-medium text-km-ink-soft">
+                  Saldo akhir menurut rekening koran
+                  {run.bank_balance_date ? ` per ${fmtTgl(run.bank_balance_date)}` : ""}
+                </p>
+                <p className="text-[15px] font-semibold tabular-nums text-km-ink">{fmtRp(closing)}</p>
+                {run.bank_balance_file && (
+                  <p className="truncate text-[10px] text-km-ink-muted" title={run.bank_balance_file}>
+                    dari file {run.bank_balance_file}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-km-amber bg-km-amber-soft px-3 py-2 text-[11px] text-km-amber-ink" data-testid="saldo-koran-kosong">
+                Saldo akhir rekening koran per {akhir} belum ada. Unggah file rekening koran yang memuat kolom{" "}
+                <strong>Saldo</strong> (atau baris Saldo Akhir) — saldonya dibaca otomatis.
+              </p>
+            )}
             <div className="rounded-lg border border-km-border px-3 py-2 text-[11px] tabular-nums">
               <BarisSaldo label="Saldo akhir rekening koran" nilai={closing != null ? fmtRp(closing) : "—"} />
               <BarisSaldo label="+ Uang masuk di aplikasi, belum di koran" nilai={fmtRp(masukBelum)} />

@@ -22,7 +22,12 @@ export type ReconciliationRun = {
   statement_count: number;
   matched_count: number;
   system_count: number;
+  /** Saldo akhir rekening koran — dibaca dari file yang diunggah, bukan diketik. */
   bank_closing_balance: string | number | null;
+  /** Tanggal saldo akhir itu (mutasi terakhir di file s/d akhir periode). */
+  bank_balance_date?: string | null;
+  /** Nama file sumber saldo akhir. */
+  bank_balance_file?: string | null;
   completed_at: string | null;
   /** Saldo buku/sistem — opsional, tersedia di detail run. */
   system_balance?: string | number | null;
@@ -187,6 +192,9 @@ export type ImportResult = {
   imported: number;
   skipped_duplicates: number;
   skipped_out_of_period: number;
+  saldo_koran?: { saldo_akhir: string | number | null; tanggal: string | null; file: string | null };
+  /** File tampak tidak lengkap / tidak memuat saldo. */
+  peringatan?: string | null;
 };
 
 /** Unggah file rekening koran CSV/XLSX (multipart, field `file`) — pakai
@@ -309,7 +317,7 @@ export const getSuggestions = (runId: number, lineId: number) =>
 
 export const completeRun = (
   runId: number,
-  payload: { bank_closing_balance: number; konfirmasi_selisih?: boolean; notes?: string },
+  payload: { konfirmasi_selisih?: boolean; notes?: string },
 ) =>
   api<ReconciliationRun>(`/api/reconciliation/${runId}/complete`, {
     method: "POST",
