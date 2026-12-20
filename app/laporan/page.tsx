@@ -15,6 +15,7 @@ import {
   TopbarSelect,
 } from "@/components/ReportRows";
 import { Toast } from "@/components/Toast";
+import { CatatanKm, RincianPiutang } from "@/components/TransferKm";
 import { exportIsak35Excel } from "@/lib/isak35Excel";
 import { num } from "@/lib/kasBank";
 import {
@@ -246,11 +247,12 @@ function PosisiTab({ data, org, periode }: TabProps) {
       <LapRow
         indent={1}
         code="1160"
-        label="Piutang KalyanaMitta (belum ditransfer)"
+        label="Piutang KalyanaMitta"
         value={pg}
         tone={pg > 0 ? "amber" : "muted"}
         labelMuted={pg <= 0}
       />
+      <RincianPiutang r={p.pg_rincian} />
       <LapRow label="TOTAL ASET" value={num(p.total_aset)} isTotal tone="green" />
 
       <LapHeader>LIABILITAS</LapHeader>
@@ -351,6 +353,11 @@ function PenghasilanTab({ data, org, periode }: TabProps) {
               tone={kenaikan >= 0 ? "green" : "red"}
             />
             <tr>
+              <td colSpan={4} className="p-0">
+                <CatatanKm r={data.posisi.pg_rincian} />
+              </td>
+            </tr>
+            <tr>
               <td colSpan={4} className="bg-[#F8F7F2] px-4 pb-2.5 pt-1.5 text-[10px] text-km-ink-muted">
                 ⓘ <strong>Rumus:</strong> Kenaikan Aset Neto = Total Pendapatan (
                 {fmtRp(num(p.pendapatan.total))}) − Total Beban ({fmtRp(num(p.beban.total))}) ={" "}
@@ -417,6 +424,7 @@ function PerubahanTab({ data, org, periode }: TabProps) {
           </tbody>
         </table>
       </div>
+      <CatatanKm r={data.posisi.pg_rincian} />
     </div>
   );
 }

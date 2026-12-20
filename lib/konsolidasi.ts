@@ -1,3 +1,4 @@
+import type { RincianPiutangKm } from "./transferKm";
 import { api } from "./api";
 import { Isak35Mode, Money, TpDp } from "./laporanKeuangan";
 
@@ -27,6 +28,8 @@ export type KonsolidasiBeban = {
 export type KonsolidasiPosisi = {
   kas_setara: Money;
   pg_clearing: Money;
+  /** Absen selama backend lama. */
+  pg_rincian?: RincianPiutangKm;
   total_aset: Money;
   liabilitas: Money;
   aset_neto: TpDp;

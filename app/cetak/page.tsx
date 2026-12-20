@@ -11,6 +11,7 @@ import { Toast } from "@/components/Toast";
 import { exportCetakExcel, groupCetak } from "@/lib/cetakExcel";
 import { num } from "@/lib/kasBank";
 import { listTransactions, TransactionRow, TransactionTipe } from "@/lib/transactions";
+import { CATATAN_FILTER_DANA, catatanPenerimaanKm, getKmTransfers } from "@/lib/transferKm";
 import { useScopeNames } from "@/lib/useScopeNames";
 import { getMyScope, ScopeEntity, ScopeVihara } from "@/lib/api";
 import { useAuth } from "@/lib/useAuth";
@@ -53,6 +54,10 @@ type LoadedReport = {
   dari: string;
   sampai: string;
   org: string;
+  /** Penjelasan selisih donasi KM vs uang di rekening, di bawah total penerimaan. */
+  catatanMasuk: string[];
+  /** Keterbatasan filter, di bawah total pengeluaran. */
+  catatanKeluar: string[];
 };
 
 // ── HTML laporan ala mockup previewLaporan() — dipakai preview & print ──
@@ -62,6 +67,14 @@ function buildLaporanHtml(r: LoadedReport): string {
   const totalMasuk = masuk.reduce((a, t) => a + num(t.amount), 0);
   const totalKeluar = keluar.reduce((a, t) => a + num(t.amount), 0);
   const saldo = totalMasuk - totalKeluar;
+
+  const catatanHtml = (c: string[]) =>
+    c
+      .map(
+        (t) =>
+          `<div style="font-size:11px;color:#8a5a00;margin-top:5px;line-height:1.5">ⓘ ${escapeHtml(t)}</div>`,
+      )
+      .join("");
 
   const groupHtml = (rows: TransactionRow[]) =>
     groupCetak(rows)
@@ -107,16 +120,18 @@ function buildLaporanHtml(r: LoadedReport): string {
       <div style="font-size:13px;font-weight:700;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px">I. PENERIMAAN DANA</div>
       ${groupHtml(masuk) || '<div style="font-size:11px;color:#888;padding:4px 0">Tidak ada penerimaan pada periode/filter ini.</div>'}
       <div style="font-size:12px;font-weight:700;border-top:1px solid #ddd;padding-top:6px;text-align:right">Total Penerimaan: ${fmtRp(totalMasuk)}</div>
+      ${catatanHtml(r.catatanMasuk)}
     </div>
 
     <div style="margin-bottom:18px">
       <div style="font-size:13px;font-weight:700;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px">II. PENGELUARAN</div>
       ${groupHtml(keluar) || '<div style="font-size:11px;color:#888;padding:4px 0">Tidak ada pengeluaran pada periode/filter ini.</div>'}
       <div style="font-size:12px;font-weight:700;border-top:1px solid #ddd;padding-top:6px;text-align:right">Total Pengeluaran: ${fmtRp(totalKeluar)}</div>
+      ${catatanHtml(r.catatanKeluar)}
     </div>
 
     <div style="font-size:13px;font-weight:700;border-top:2px solid #333;padding-top:8px;text-align:right">
-      SALDO BERSIH: ${fmtRp(Math.abs(saldo))} ${saldo < 0 ? "(DEFISIT)" : ""}
+      Selisih Penerimaan dan Pengeluaran: ${fmtRp(Math.abs(saldo))} ${saldo < 0 ? "(DEFISIT)" : ""}
     </div>
 
     <div style="margin-top:24px;font-size:11px;color:#888">
@@ -228,6 +243,23 @@ export default function CetakPage() {
     return { rows, truncated };
   }
 
+  // Data + catatannya; dipakai preview, print, dan Excel supaya isinya sama.
+  async function muatLaporan(): Promise<LoadedReport> {
+    const [{ rows, truncated }, km] = await Promise.all([
+      fetchRows(),
+      tipe === "Pengeluaran"
+        ? Promise.resolve(null)
+        : getKmTransfers({ dari, sampai, vihara_id: viharaId, entity_id: entityId }),
+    ]);
+    const catatanMasuk = km
+      ? catatanPenerimaanKm(km.ringkasan).map(
+          (c) => `Per ${fmtDate(km.per)}${dana ? " (semua kategori dana)" : ""}: ${c}`,
+        )
+      : [];
+    const catatanKeluar = dana && tipe !== "Penerimaan" ? [CATATAN_FILTER_DANA] : [];
+    return { rows, truncated, dari, sampai, org, catatanMasuk, catatanKeluar };
+  }
+
   async function withBusy(kind: "preview" | "print" | "export", fn: () => Promise<void>) {
     if (busy || !viharaReady) return;
     setBusy(kind);
@@ -243,14 +275,12 @@ export default function CetakPage() {
 
   const handlePreview = () =>
     withBusy("preview", async () => {
-      const { rows, truncated } = await fetchRows();
-      setPreview({ rows, truncated, dari, sampai, org });
+      setPreview(await muatLaporan());
     });
 
   const handlePrint = () =>
     withBusy("print", async () => {
-      const { rows, truncated } = await fetchRows();
-      const report: LoadedReport = { rows, truncated, dari, sampai, org };
+      const report = await muatLaporan();
       setPreview(report);
       const w = window.open("about:blank", "_blank");
       if (!w) throw new Error("Popup diblokir browser — izinkan popup untuk mencetak");
@@ -264,8 +294,8 @@ export default function CetakPage() {
 
   const handleExport = () =>
     withBusy("export", async () => {
-      const { rows } = await fetchRows();
-      const filename = await exportCetakExcel({ rows, org, orgCode, dari, sampai });
+      const { rows, catatanMasuk, catatanKeluar } = await muatLaporan();
+      const filename = await exportCetakExcel({ rows, org, orgCode, dari, sampai, catatanMasuk, catatanKeluar });
       setToast({ message: `Excel berhasil diunduh — 2 sheet (${filename})`, tone: "success" });
       setTimeout(() => setToast(null), 4000);
     });

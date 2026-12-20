@@ -8,7 +8,9 @@ import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
 import { KmProgramView } from "@/components/KmProgramView";
 import { KmUnpaidView } from "@/components/KmUnpaidView";
+import { DaftarTransferKm, InfoTransferKm } from "@/components/TransferKm";
 import { DanaUmatCategory, DanaUmatResponse, getDanaUmat } from "@/lib/danaUmat";
+import { batasPeriode, getKmTransfers, KmTransferResponse } from "@/lib/transferKm";
 import { useVihara } from "@/lib/useVihara";
 
 type View = "kategori" | "km";
@@ -69,6 +71,9 @@ export default function DanaPage() {
   const [data, setData] = useState<DanaUmatResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [transfer, setTransfer] = useState<KmTransferResponse | null>(null);
+  const [transferLoading, setTransferLoading] = useState(true);
+  const [transferError, setTransferError] = useState<string | null>(null);
   const { viharaId, ready: viharaReady } = useVihara();
 
   // Tampilan & periode boleh dibawa lewat URL (?tampilan=km[&km=belum]&mode=&year=&month=&sumber=),
@@ -128,6 +133,29 @@ export default function DanaPage() {
       alive = false;
     };
   }, [mode, year, month, viharaId, viharaReady, source, paramsRead, view]);
+
+  // Transfer KM dipakai kedua tampilan: baris info (kategori) & daftar (KM).
+  useEffect(() => {
+    if (!viharaReady || !paramsRead) return;
+    let alive = true;
+    setTransferLoading(true);
+    setTransferError(null);
+    getKmTransfers({ ...batasPeriode(mode, year, month), vihara_id: viharaId })
+      .then((d) => {
+        if (alive) setTransfer(d);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setTransfer(null);
+        setTransferError(e instanceof Error ? e.message : "Gagal memuat transfer KalyanaMitta");
+      })
+      .finally(() => {
+        if (alive) setTransferLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mode, year, month, viharaId, viharaReady, paramsRead]);
 
   const years = [now.getFullYear(), now.getFullYear() - 1, now.getFullYear() - 2];
 
@@ -255,10 +283,13 @@ export default function DanaPage() {
       )}
 
       {view === "km" && kmSub === "lunas" ? (
-        <KmProgramView
-          periode={{ mode, year, month, vihara_id: viharaId }}
-          ready={viharaReady && paramsRead}
-        />
+        <>
+          <DaftarTransferKm data={transfer} loading={transferLoading} error={transferError} />
+          <KmProgramView
+            periode={{ mode, year, month, vihara_id: viharaId }}
+            ready={viharaReady && paramsRead}
+          />
+        </>
       ) : view === "km" ? (
         <KmUnpaidView
           periode={{ mode, year, month, vihara_id: viharaId }}
@@ -270,6 +301,16 @@ export default function DanaPage() {
             <p className="mb-3 rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">
               {error}
             </p>
+          )}
+
+          {source !== "manual" && (
+            <InfoTransferKm
+              data={transfer}
+              onBuka={() => {
+                setKmSub("lunas");
+                setView("km");
+              }}
+            />
           )}
 
           <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>

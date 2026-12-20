@@ -1,3 +1,4 @@
+import type { RincianPiutangKm } from "./transferKm";
 import { api } from "./api";
 
 // ============================================================================
@@ -29,8 +30,10 @@ export type KasSetaraRow = { code: string; name: string; balance: Money };
 export type Isak35Posisi = {
   as_of: string;
   kas_setara: { rows: KasSetaraRow[]; total: Money };
-  /** 1160 · Piutang KalyanaMitta (belum ditransfer). */
+  /** 1160 · Piutang KalyanaMitta: masih di KM + sudah ditransfer tapi belum dicocokkan. */
   pg_clearing: Money;
+  /** Absen selama backend lama. */
+  pg_rincian?: RincianPiutangKm;
   total_aset: Money;
   liabilitas: { rows: KasSetaraRow[]; total: Money };
   aset_neto: TpDp;

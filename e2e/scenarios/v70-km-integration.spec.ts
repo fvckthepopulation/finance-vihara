@@ -38,7 +38,7 @@ test.describe("v70 KM integration", () => {
     // Kotak settled dengan angka riil (Rp ≥ 0).
     const box = page.getByTestId("pg-settled-box");
     await expect(box).toBeVisible({ timeout: 15_000 });
-    await expect(box).toContainText("Sudah Settle ke Bank");
+    await expect(box).toContainText("Sudah masuk rekening (neto)");
     const settled = parseRp(await page.getByTestId("pg-settled-total").innerText());
     expect(settled).toBeGreaterThanOrEqual(0);
 

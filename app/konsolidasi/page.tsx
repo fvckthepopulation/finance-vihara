@@ -15,6 +15,7 @@ import {
   TopbarSelect,
 } from "@/components/ReportRows";
 import { Toast } from "@/components/Toast";
+import { CatatanKm, RincianPiutang } from "@/components/TransferKm";
 import { num } from "@/lib/kasBank";
 import {
   barisKonsolidasi,
@@ -33,6 +34,7 @@ import {
   listGrup,
 } from "@/lib/konsolidasiGrup";
 import { KonsolidasiGrupView } from "@/components/KonsolidasiGrupView";
+import { barisPiutangKm } from "@/lib/transferKm";
 import { useScopeNames } from "@/lib/useScopeNames";
 import { Isak35Mode, isak35PeriodLabel, MONTHS_ID } from "@/lib/laporanKeuangan";
 
@@ -474,6 +476,8 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
         </div>
       </div>
 
+      <CatatanKm r={K.posisi.pg_rincian} className="mb-3.5 rounded-lg" />
+
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {/* Porsi pendapatan per vihara */}
         <Card>
@@ -561,6 +565,11 @@ function RingkasanTab({ data, vd, periode }: TabProps) {
               <div className="text-[10px] text-km-ink-muted">
                 Kas: {fmtRp(num(v.posisi.kas_setara))} · Piutang KalyanaMitta: {fmtRp(num(v.posisi.pg_clearing))}
               </div>
+              {barisPiutangKm(v.posisi.pg_rincian).map((b) => (
+                <div key={b.label} className="text-[10px] text-km-ink-muted">
+                  – {b.label}: {fmtRp(b.nilai)}
+                </div>
+              ))}
             </div>
           ))}
           <div className="flex items-center justify-between border-t-[1.5px] border-km-border px-4 py-2.5 text-[12px] font-semibold">
@@ -605,6 +614,7 @@ function PosisiTab({ data, vd, periode }: TabProps) {
         />
       ))}
       <LapRow label="Subtotal Piutang KalyanaMitta" value={num(K.posisi.pg_clearing)} isTotal bold />
+      <RincianPiutang r={K.posisi.pg_rincian} indent={1} />
       <LapRow label="TOTAL ASET" value={num(K.posisi.total_aset)} isTotal tone="green" />
 
       <LapHeader>LIABILITAS</LapHeader>
@@ -732,6 +742,7 @@ function PenghasilanTab({ data, vd, periode }: TabProps) {
           </tbody>
         </table>
       </div>
+      <CatatanKm r={K.posisi.pg_rincian} />
     </div>
   );
 }
@@ -796,6 +807,7 @@ function PerubahanTab({ data, periode }: { data: DataLengkap; periode: string })
           </tbody>
         </table>
       </div>
+      <CatatanKm r={K.posisi.pg_rincian} />
     </div>
   );
 }
