@@ -49,8 +49,11 @@ export type KmProgramList = {
   total: number;
   donation_count: number;
   /** Per posisi uang; ikut cari & kategori, tidak ikut filter status. */
-  by_status?: Record<KmDonationStatus, { count: number; amount: number }>;
+  by_status?: Record<KmDonationStatus, KmStatusRingkas>;
 };
+
+/** amount = donasi sebelum potongan; neto null = tidak bisa dipastikan (donasi dari satu transfer tampil sebagian). */
+export type KmStatusRingkas = { count: number; amount: number; komisi?: number | null; neto?: number | null };
 
 function qs(p: PeriodeParams, f: KmProgramFilter = {}): string {
   const sp = new URLSearchParams({ mode: p.mode, year: String(p.year) });
