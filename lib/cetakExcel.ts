@@ -83,8 +83,10 @@ export async function exportCetakExcel(opts: {
   orgCode: string;
   dari: string; // YYYY-MM-DD
   sampai: string; // YYYY-MM-DD
+  catatanMasuk?: string[];
+  catatanKeluar?: string[];
 }): Promise<string> {
-  const { rows, org, orgCode, dari, sampai } = opts;
+  const { rows, org, orgCode, dari, sampai, catatanMasuk = [], catatanKeluar = [] } = opts;
   const masuk = rows.filter((t) => t.tipe === "Penerimaan");
   const keluar = rows.filter((t) => t.tipe === "Pengeluaran");
   const totalMasuk = masuk.reduce((a, t) => a + num(t.amount), 0);
@@ -112,6 +114,7 @@ export async function exportCetakExcel(opts: {
     for (const it of g.items) addRow(`    ${it.name}`, it.amount);
   }
   addRow("TOTAL PENERIMAAN", totalMasuk, true);
+  for (const c of catatanMasuk) addRow(`Catatan: ${c}`);
   ws1.addRow([]);
   addRow("PENGELUARAN", undefined, true);
   for (const g of groupCetak(keluar)) {
@@ -119,8 +122,9 @@ export async function exportCetakExcel(opts: {
     for (const it of g.items) addRow(`    ${it.name}`, it.amount);
   }
   addRow("TOTAL PENGELUARAN", totalKeluar, true);
+  for (const c of catatanKeluar) addRow(`Catatan: ${c}`);
   ws1.addRow([]);
-  addRow("SURPLUS / (DEFISIT)", totalMasuk - totalKeluar, true);
+  addRow("SELISIH PENERIMAAN DAN PENGELUARAN", totalMasuk - totalKeluar, true);
   ws1.addRow([]);
   ws1.addRow([
     "Dicetak:",

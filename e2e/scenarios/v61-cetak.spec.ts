@@ -1,7 +1,7 @@
 /**
  * v61 — Laporan Penerimaan & Pengeluaran (/cetak).
  * Yang diuji: form periode + Preview menampilkan laporan (I. PENERIMAAN DANA,
- * SALDO BERSIH); Export mengunduh Laporan_*.xlsx (2 sheet).
+ * Selisih Penerimaan dan Pengeluaran); Export mengunduh Laporan_*.xlsx (2 sheet).
  */
 import { test, expect, Page } from "@playwright/test";
 import { login, pickViharaVVG } from "../fixtures/auth";
@@ -26,7 +26,7 @@ test.describe("v61 cetak laporan penerimaan dana", () => {
     await page.getByRole("button", { name: "Preview" }).click();
     await expect(page.getByText("I. PENERIMAAN DANA").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("II. PENGELUARAN").first()).toBeVisible();
-    await expect(page.getByText(/SALDO BERSIH/).first()).toBeVisible();
+    await expect(page.getByText(/Selisih Penerimaan dan Pengeluaran/).first()).toBeVisible();
 
     // Tutup preview.
     await page.getByRole("button", { name: "Tutup preview" }).click();

@@ -1,3 +1,4 @@
+import type { RincianPiutangKm } from "./transferKm";
 import { api, API_URL, getToken } from "./api";
 
 // ============================================================================
@@ -374,8 +375,11 @@ export type PgClearingData = {
   period: string;
   gross: { total: string | number; count: number };
   komisi: { total: string | number; count: number };
-  settled: { total: string | number; count: number };
+  /** total = donasi sebelum potongan; neto = yang masuk rekening (absen di backend lama). */
+  settled: { total: string | number; neto?: string | number; count: number };
   saldo_1160: string | number;
+  /** Absen selama backend lama. */
+  rincian_1160?: RincianPiutangKm;
   pending: PgClearingPending[];
   /** Phase 7 — absen selama backend lama; perlakukan sebagai []. */
   settlements?: PgClearingSettlement[];

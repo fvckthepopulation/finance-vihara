@@ -182,8 +182,16 @@ export default function RekonsiliasiPage() {
   const pgBadge = pgPendingCount > 0
     ? { text: `${pgPendingCount} PENDING`, bg: "var(--km-amber-soft)", color: "var(--km-amber)" }
     : { text: "LUNAS", bg: "var(--km-green-soft)", color: "var(--km-green)" };
+  // Yang sudah ditransfer KM tidak lagi "di KalyanaMitta": sebut terpisah.
+  const pgDitransfer = pgEscrow
+    .filter((p) => p.status_key === "ditransfer")
+    .reduce((a, p) => a + num(p.amount), 0);
+  const pgDiKm = pgPendingTotal - pgDitransfer;
   const pgSub = pgPendingCount > 0
-    ? `${fmtRp(pgPendingTotal)} masih di KalyanaMitta (belum masuk bank)`
+    ? [
+        pgDiKm > 0 && `${fmtRp(pgDiKm)} masih di KalyanaMitta`,
+        pgDitransfer > 0 && `${fmtRp(pgDitransfer)} sudah ditransfer, belum dicocokkan`,
+      ].filter(Boolean).join(" · ")
     : "Semua donasi KM sudah settle ke bank";
 
   const suspCount = susp?.count ?? 0;
@@ -332,13 +340,13 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
         yang sudah dibayar umat tetapi uangnya <strong>belum diterima</strong> di rekening vihara. Alur:{" "}
         <strong>Dr 1160/Kr 4110-4120</strong> saat donasi dibayar (status <em>Di KalyanaMitta</em>) →
         KM mentransfer per group (status <em>Ditransfer KM</em>, berita transfer = kode group) →
-        saat transfernya dicocokkan di <strong>Rekonsiliasi Bank</strong> dan rekonsiliasinya diselesaikan,
-        baru dijurnal <strong>Dr 7140/Kr 1160</strong> (komisi) dan <strong>Dr rekening/Kr 1160</strong> (uang masuk),
+        saat transfernya dicocokkan di <strong>Rekonsiliasi Bank</strong> lalu di-<strong>Approve</strong>,
+        langsung dijurnal <strong>Dr 7140/Kr 1160</strong> (komisi) dan <strong>Dr rekening/Kr 1160</strong> (uang masuk),
         lalu donasinya <em>Settled</em>.
       </InfoAlert>
 
-      {/* 3 stat box */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* 4 stat box */}
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-lg border px-3.5 py-3" style={{ background: "#FFF8F0", borderColor: "#FFCC80" }}>
           <p className="text-[10px] font-semibold uppercase" style={{ color: "#BF360C" }}>Total Donasi Masuk (Gross)</p>
           <p className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: "#E65100" }}>{fmtRp(pg?.gross.total)}</p>
@@ -349,10 +357,17 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
           <p className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: "#A32D2D" }}>{fmtRp(pg?.komisi.total)}</p>
           <p className="mt-0.5 text-[10px]" style={{ color: "#A32D2D" }}>{pg?.komisi.count ?? 0} batch</p>
         </div>
+        <div data-testid="pg-ditransfer-box" className="rounded-lg border border-km-border bg-km-blue-soft px-3.5 py-3 text-km-blue-ink">
+          <p className="text-[10px] font-semibold uppercase">Sudah ditransfer, belum dicocokkan (neto)</p>
+          <p className="mt-1 text-[20px] font-bold tabular-nums">{fmtRp(pg?.rincian_1160?.neto ?? 0)}</p>
+          <p className="mt-0.5 text-[10px]">
+            donasi {fmtRp(pg?.rincian_1160?.ditransfer ?? 0)} − potongan {fmtRp(pg?.rincian_1160?.komisi ?? 0)}
+          </p>
+        </div>
         <div data-testid="pg-settled-box" className="rounded-lg border px-3.5 py-3" style={{ background: "#E8F5EE", borderColor: "#A3CDB8" }}>
-          <p className="text-[10px] font-semibold uppercase" style={{ color: "#1A6B4A" }}>Sudah Settle ke Bank</p>
-          <p data-testid="pg-settled-total" className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: "#1A6B4A" }}>{fmtRp(pg?.settled.total)}</p>
-          <p className="mt-0.5 text-[10px]" style={{ color: "#1A6B4A" }}>{pg?.settled.count ?? 0} transaksi</p>
+          <p className="text-[10px] font-semibold uppercase" style={{ color: "#1A6B4A" }}>Sudah masuk rekening (neto)</p>
+          <p data-testid="pg-settled-total" className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: "#1A6B4A" }}>{fmtRp(pg?.settled.neto ?? pg?.settled.total)}</p>
+          <p className="mt-0.5 text-[10px]" style={{ color: "#1A6B4A" }}>{pg?.settled.count ?? 0} donasi · {fmtRp(pg?.settled.total)} sebelum potongan</p>
         </div>
       </div>
 
@@ -362,16 +377,16 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
           <div>
             <p className="text-[12px] font-semibold text-km-ink">Saldo Akun 1160 (Saat Ini)</p>
             <p className="mt-0.5 text-[11px] text-km-ink-muted">
-              Gross − Komisi − Settled = Saldo Piutang KalyanaMitta (harus = total Pending/Escrow)
+              Gross − Komisi − Masuk rekening = Saldo Piutang KalyanaMitta (harus = total donasi yang belum dicocokkan)
             </p>
           </div>
           <div className="text-right">
             <p className="text-[24px] font-bold tabular-nums text-km-amber">{fmtRp(saldo)}</p>
             <p className="mt-0.5 text-[11px]">
               {cocok ? (
-                <span className="text-km-green">✓ Cocok dengan total Pending/Escrow</span>
+                <span className="text-km-green">✓ Cocok dengan rincian di bawah</span>
               ) : (
-                <span className="text-km-red">⚠ Selisih {fmtRp(selisih)} dari Pending/Escrow ({fmtRp(pendingTotal)})</span>
+                <span className="text-km-red">⚠ Selisih {fmtRp(selisih)} dari rincian di bawah ({fmtRp(pendingTotal)})</span>
               )}
             </p>
           </div>
@@ -385,7 +400,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
 
       {/* Tabel pending */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold text-km-ink-soft">Rincian Donasi Pending / Escrow (belum settle)</p>
+        <p className="text-[12px] font-semibold text-km-ink-soft">Rincian donasi yang belum dicocokkan dengan rekening koran</p>
         <div className="flex items-center gap-2">
           <Input
             data-testid="cari-pg-pending"

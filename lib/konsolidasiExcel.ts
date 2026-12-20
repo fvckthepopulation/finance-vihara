@@ -2,6 +2,7 @@ import { fmtHariIni, fmtTanggal } from "./tanggal";
 import type { Row, Worksheet } from "exceljs";
 import { num } from "./kasBank";
 import { barisKonsolidasi, KonsolidasiEntry, KonsolidasiResponse, multiYayasan } from "./konsolidasi";
+import { barisPiutangKm, catatanPendapatanKm } from "./transferKm";
 import { labelSumber, listTransactions, TransactionRow } from "./transactions";
 
 // ============================================================================
@@ -151,6 +152,9 @@ export async function exportKonsolidasiExcel(opts: {
 
   const wb = new ExcelJS.Workbook();
 
+  const teksKm = catatanPendapatanKm(K.posisi.pg_rincian);
+  const catatanKm: Cell[][] = teksKm ? [[`Catatan: ${teksKm}`]] : [];
+
   // ── Sheet 1: Posisi Keuangan Konsolidasi ──
   const liabTotal = num(K.posisi.liabilitas);
   const anTotal = num(K.posisi.aset_neto.total);
@@ -164,6 +168,7 @@ export async function exportKonsolidasiExcel(opts: {
     ["SUBTOTAL KAS DAN SETARA KAS", num(K.posisi.kas_setara)],
     ...VD.map((v): Cell[] => [`  ${v.vihara.name} — Piutang KalyanaMitta`, num(v.posisi.pg_clearing)]),
     ["SUBTOTAL PIUTANG KALYANAMITTA (1160)", num(K.posisi.pg_clearing)],
+    ...barisPiutangKm(K.posisi.pg_rincian).map((b): Cell[] => [`      ${b.label}: Rp ${b.nilai.toLocaleString("id-ID")}`]),
     ["TOTAL ASET", num(K.posisi.total_aset)], [],
     ["LIABILITAS"],
     ...VD.filter((v) => num(v.posisi.liabilitas) !== 0).map((v): Cell[] => [
@@ -210,6 +215,7 @@ export async function exportKonsolidasiExcel(opts: {
       num(v.kenaikan.total),
     ]),
     ["TOTAL KENAIKAN ASET NETO", num(K.kenaikan.tp), num(K.kenaikan.dp), num(K.kenaikan.total)],
+    ...catatanKm,
   ];
   addRows(ws2, s2);
 
@@ -229,6 +235,7 @@ export async function exportKonsolidasiExcel(opts: {
     ["Beban periode berjalan", -Math.abs(num(K.beban.total)), 0, -Math.abs(num(K.beban.total))],
     ["KENAIKAN / (PENURUNAN) ASET NETO", num(K.kenaikan.tp), num(K.kenaikan.dp), num(K.kenaikan.total)],
     ["ASET NETO AKHIR PERIODE", num(K.posisi.aset_neto.tp), num(K.posisi.aset_neto.dp), num(K.posisi.aset_neto.total)],
+    ...catatanKm,
   ];
   addRows(ws3, s3);
 

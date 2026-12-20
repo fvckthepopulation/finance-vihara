@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, "warn" | "info" | "success"> = {
 const STATUS_KARTU: { key: KmDonationStatus; label: string; tone: string }[] = [
   { key: "paid", label: "Di KalyanaMitta", tone: "text-km-amber-ink" },
   { key: "ditransfer", label: "Sudah ditransfer", tone: "text-km-blue-ink" },
-  { key: "settled", label: "Masuk rekening", tone: "text-km-green" },
+  { key: "settled", label: "Sudah dicocokkan", tone: "text-km-green" },
 ];
 
 const KATEGORI = [
@@ -185,7 +185,7 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
                 <Th className="text-right">Donasi</Th>
                 <Th className="text-right">Di KalyanaMitta</Th>
                 <Th className="text-right">Sudah ditransfer</Th>
-                <Th className="text-right">Masuk rekening</Th>
+                <Th className="text-right">Sudah dicocokkan</Th>
                 <Th className="text-right">Total</Th>
                 <Th />
               </tr>

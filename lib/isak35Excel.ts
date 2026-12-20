@@ -2,6 +2,7 @@ import { fmtHariIni, fmtTanggal } from "./tanggal";
 import type { Worksheet } from "exceljs";
 import { num } from "./kasBank";
 import { Isak35Response } from "./laporanKeuangan";
+import { barisPiutangKm, catatanPendapatanKm } from "./transferKm";
 import { labelSumber, listTransactions, TransactionRow } from "./transactions";
 
 // ============================================================================
@@ -129,6 +130,9 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
   const wb = new ExcelJS.Workbook();
   const TODAY = fmtHariIni();
 
+  const teksKm = catatanPendapatanKm(posisi.pg_rincian);
+  const catatanKm: Cell[][] = teksKm ? [[`Catatan: ${teksKm}`]] : [];
+
   // ── Sheet 1: Posisi Keuangan ──
   const ws1 = wb.addWorksheet("1. Posisi Keuangan");
   ws1.columns = [{ width: 48 }, { width: 18 }];
@@ -138,7 +142,8 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
     ["Kas dan Setara Kas"],
     ...posisi.kas_setara.rows.map((r): Cell[] => [`  ${r.code} · ${r.name}`, num(r.balance)]),
     ["TOTAL KAS DAN SETARA KAS", num(posisi.kas_setara.total)],
-    ["  1160 · Piutang KalyanaMitta (belum ditransfer)", num(posisi.pg_clearing)],
+    ["  1160 · Piutang KalyanaMitta", num(posisi.pg_clearing)],
+    ...barisPiutangKm(posisi.pg_rincian).map((b): Cell[] => [`      ${b.label}: Rp ${b.nilai.toLocaleString("id-ID")}`]),
     ["TOTAL ASET", num(posisi.total_aset)], [],
     ["LIABILITAS"],
     ...posisi.liabilitas.rows.map((r): Cell[] => [`  ${r.code} · ${r.name}`, num(r.balance)]),
@@ -172,6 +177,7 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
     ["TOTAL BEBAN", num(p.beban.total), "", num(p.beban.total)], [],
     ["KENAIKAN / (PENURUNAN) ASET NETO", num(p.kenaikan.tp), num(p.kenaikan.dp), num(p.kenaikan.total)],
     ["Catatan: beban dialokasikan seluruhnya ke kolom Tanpa Pembatasan sesuai praktik ISAK 35."],
+    ...catatanKm,
   ];
   addRows(ws2, s2, BOLD_RE);
 
@@ -187,6 +193,7 @@ export async function exportIsak35Excel(opts: ExportIsak35Options): Promise<stri
     ["Beban periode berjalan", negAbs(perubahan.beban.tp), negAbs(perubahan.beban.dp), negAbs(perubahan.beban.total)],
     ["KENAIKAN / (PENURUNAN) ASET NETO", num(perubahan.kenaikan.tp), num(perubahan.kenaikan.dp), num(perubahan.kenaikan.total)],
     ["ASET NETO AKHIR PERIODE", num(perubahan.akhir.tp), num(perubahan.akhir.dp), num(perubahan.akhir.total)],
+    ...catatanKm,
   ];
   addRows(ws3, s3, BOLD_RE);
 
