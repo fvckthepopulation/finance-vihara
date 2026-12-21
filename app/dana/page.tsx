@@ -8,8 +8,9 @@ import { Card, CardHeader } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
 import { KmProgramView } from "@/components/KmProgramView";
 import { KmUnpaidView } from "@/components/KmUnpaidView";
-import { DaftarTransferKm, InfoTransferKm } from "@/components/TransferKm";
+import { DaftarTransferKm, InfoTransferKm, KotakTransferKategori } from "@/components/TransferKm";
 import { DanaUmatCategory, DanaUmatResponse, getDanaUmat } from "@/lib/danaUmat";
+import { KmProgramList, listKmPrograms } from "@/lib/kmProgram";
 import { batasPeriode, getKmTransfers, KmTransferResponse } from "@/lib/transferKm";
 import { useVihara } from "@/lib/useVihara";
 
@@ -74,7 +75,11 @@ export default function DanaPage() {
   const [transfer, setTransfer] = useState<KmTransferResponse | null>(null);
   const [transferLoading, setTransferLoading] = useState(true);
   const [transferError, setTransferError] = useState<string | null>(null);
+  // Posisi uang KM untuk kategori yang dibuka; `kunci` mencegah angka kategori
+  // atau periode sebelumnya tampil selama yang baru dimuat.
+  const [kmKategori, setKmKategori] = useState<{ kunci: string; status: KmProgramList["by_status"] } | null>(null);
   const { viharaId, ready: viharaReady } = useVihara();
+  const kunciKm = [activeTab, mode, year, mode === "bulan" ? month : "", viharaId ?? ""].join("|");
 
   // Tampilan & periode boleh dibawa lewat URL (?tampilan=km[&km=belum]&mode=&year=&month=&sumber=),
   // mis. dari kartu dashboard atau alamat lama /donasi-km.
@@ -156,6 +161,23 @@ export default function DanaPage() {
       alive = false;
     };
   }, [mode, year, month, viharaId, viharaReady, paramsRead]);
+
+  useEffect(() => {
+    if (!viharaReady || !paramsRead || view !== "kategori" || source === "manual") return;
+    let alive = true;
+    listKmPrograms({ mode, year, month, vihara_id: viharaId }, { kategori: activeTab })
+      .then((r) => {
+        if (alive) setKmKategori({ kunci: kunciKm, status: r.by_status });
+      })
+      .catch((e) => {
+        if (alive) setError(e instanceof Error ? e.message : "Gagal memuat transfer KalyanaMitta");
+      });
+    return () => {
+      alive = false;
+    };
+    // kunciKm memuat activeTab, periode, dan organisasi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kunciKm, viharaReady, paramsRead, view, source]);
 
   const years = [now.getFullYear(), now.getFullYear() - 1, now.getFullYear() - 2];
 
@@ -358,7 +380,13 @@ export default function DanaPage() {
                 <div className="text-[18px] font-medium tabular-nums text-km-green">
                   {fmtRp(active?.total ?? 0)}
                 </div>
+                {active?.programs.some((p) => p.km_count > 0) && (
+                  <div className="text-[10.5px] text-km-ink-muted">donasi umat, sebelum potongan KM</div>
+                )}
               </div>
+              {source !== "manual" && kmKategori?.kunci === kunciKm && (
+                <KotakTransferKategori status={kmKategori.status} />
+              )}
               <div className="min-w-[120px] flex-1">
                 <div className="text-[11px] text-km-ink-muted">Jumlah Transaksi</div>
                 <div className="text-[18px] font-medium tabular-nums text-km-ink">

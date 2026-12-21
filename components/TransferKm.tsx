@@ -4,6 +4,7 @@ import { Card, CardHeader } from "@/components/Card";
 import { LapRow } from "@/components/ReportRows";
 import { Td, TdNominal, Th, ThNominal, TrKosong } from "@/components/Tabel";
 import { num } from "@/lib/kasBank";
+import type { KmProgramList } from "@/lib/kmProgram";
 import { fmtTanggal } from "@/lib/tanggal";
 import {
   barisPiutangKm,
@@ -116,6 +117,43 @@ export function DaftarTransferKm({
         )}
       </Card>
     </section>
+  );
+}
+
+/**
+ * Uang yang sudah ditransfer KM untuk satu kategori dana (neto), di samping
+ * Total Penerimaan yang sebelum potongan. Kosong bila belum ada transfer.
+ *
+ * Neto null = satu transfer berisi donasi kategori/periode lain juga; KM
+ * memotong per transfer, jadi yang ditampilkan jumlah donasinya.
+ */
+export function KotakTransferKategori({ status }: { status?: KmProgramList["by_status"] }) {
+  const menunggu = status?.ditransfer;
+  const cocok = status?.settled;
+  const ada = [menunggu, cocok].filter((s) => s !== undefined && s.count > 0) as NonNullable<typeof menunggu>[];
+  if (ada.length === 0) return null;
+  const pasti = ada.every((s) => s.neto != null);
+  const nilai = (s: (typeof ada)[number]) => (pasti ? num(s.neto ?? 0) : s.amount);
+  const jumlah = (f: (s: (typeof ada)[number]) => number) => ada.reduce((a, s) => a + f(s), 0);
+  const posisi =
+    ada.length === 2
+      ? `${fmtRp(nilai(ada[0]))} belum dicocokkan, ${fmtRp(nilai(ada[1]))} sudah`
+      : ada[0] === menunggu
+        ? "belum dicocokkan"
+        : "sudah dicocokkan";
+  return (
+    <div className="min-w-[200px] flex-1" data-testid="kotak-transfer-kategori">
+      <div className="text-[11px] text-km-ink-muted">
+        {pasti ? "Ditransfer KalyanaMitta (neto)" : "Donasi yang sudah ditransfer KalyanaMitta"}
+      </div>
+      <div className="text-[18px] font-medium tabular-nums text-km-blue-ink">{fmtRp(jumlah(nilai))}</div>
+      <div className="text-[10.5px] tabular-nums text-km-ink-muted">
+        {pasti
+          ? `donasi ${fmtRp(jumlah((s) => s.amount))} − potongan ${fmtRp(jumlah((s) => num(s.komisi ?? 0)))}`
+          : "sebelum potongan KM"}
+        <div>{posisi}</div>
+      </div>
+    </div>
   );
 }
 
