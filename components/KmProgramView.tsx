@@ -142,6 +142,9 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
               <span className={`block text-[15px] font-semibold tabular-nums ${k.tone}`}>
                 {fmtRp(s?.neto ?? s?.amount ?? 0)}
               </span>
+              {k.key === "paid" && (
+                <span className="block text-[10.5px] text-km-ink-muted">piutang, belum ditransfer KM</span>
+              )}
               {/* Uang yang ditransfer = donasi − potongan KM; jangan sampai donasinya terbaca sebagai uang masuk. */}
               {k.key !== "paid" && s && s.count > 0 && (
                 <span className="block text-[10.5px] tabular-nums text-km-ink-muted">
@@ -329,32 +332,34 @@ function ProgramRow({
               <table className="w-full text-[11px]">
                 <thead>
                   <tr className="text-left text-km-ink-muted">
+                    <th className="py-1 pr-2">No. donasi</th>
                     <th className="py-1 pr-2">Tanggal</th>
+                    <th className="py-1 pr-2">Donatur</th>
+                    <th className="py-1 pr-4 text-right">Jumlah</th>
+                    <th className="py-1 pr-2">Status</th>
                     <th className="py-1 pr-2">Sesi (nama di KalyanaMitta)</th>
                     <th className="py-1 pr-2">Organisasi</th>
-                    <th className="py-1 pr-2">Donatur</th>
-                    <th className="py-1 pr-2">Status</th>
-                    <th className="py-1 pr-2">Penerimaan</th>
-                    <th className="py-1 text-right">Jumlah</th>
+                    <th className="py-1">Penerimaan</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((d) => (
                     <tr key={d.id} className="border-t border-km-border">
+                      <td className="kode whitespace-nowrap py-1 pr-2">{d.ref}</td>
                       <td className="py-1 pr-2 whitespace-nowrap">{fmtTanggal(d.date)}</td>
-                      <td className="py-1 pr-2">{d.session ?? "—"}</td>
-                      <td className="py-1 pr-2">{d.vihara_name ?? "—"}</td>
                       <td className="py-1 pr-2">
                         {d.donor_name ?? "Anonim"}
                         {d.donor_phone && (
                           <div className="whitespace-nowrap text-[10px] text-km-ink-muted">{d.donor_phone}</div>
                         )}
                       </td>
+                      <td className="whitespace-nowrap py-1 pr-4 text-right tabular-nums">{fmtRp(d.amount)}</td>
                       <td className="py-1 pr-2">
                         <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{d.status_label}</Badge>
                       </td>
-                      <td className="kode py-1 pr-2">{d.penerimaan_code ?? "—"}</td>
-                      <td className="py-1 text-right tabular-nums">{fmtRp(d.amount)}</td>
+                      <td className="py-1 pr-2">{d.session ?? "—"}</td>
+                      <td className="py-1 pr-2">{d.vihara_name ?? "—"}</td>
+                      <td className="kode py-1">{d.penerimaan_code ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>

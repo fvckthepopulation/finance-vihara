@@ -1,14 +1,23 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useState } from "react";
+import { Button } from "@/components/Button";
 import { Card, CardHeader } from "@/components/Card";
+import { DanaTag } from "@/components/DanaTag";
 import { LapRow } from "@/components/ReportRows";
 import { Td, TdNominal, Th, ThNominal, TrKosong } from "@/components/Tabel";
 import { num } from "@/lib/kasBank";
 import type { KmProgramList } from "@/lib/kmProgram";
+import { bukaRunTransfer } from "@/lib/reconciliation";
 import { fmtTanggal } from "@/lib/tanggal";
+import { useAuth } from "@/lib/useAuth";
 import {
   barisPiutangKm,
   catatanPendapatanKm,
+  getKmTransferDonasi,
+  KmTransfer,
+  KmTransferDonasi,
   KmTransferResponse,
   RincianPiutangKm,
 } from "@/lib/transferKm";
@@ -40,6 +49,68 @@ export function CatatanKm({ r, className = "" }: { r?: RincianPiutangKm; classNa
   );
 }
 
+/** Isi satu transfer (satu group KM): donasi mana saja, lalu total − potongan = masuk rekening. */
+function IsiTransfer({ t }: { t: KmTransfer }) {
+  const [rows, setRows] = useState<KmTransferDonasi[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getKmTransferDonasi(t.id)
+      .then((r) => alive && setRows(r))
+      .catch((e) => alive && setError(e instanceof Error ? e.message : "Gagal memuat donasi"));
+    return () => {
+      alive = false;
+    };
+  }, [t.id]);
+
+  if (error) return <p className="py-2 text-[11px] text-km-red-ink">{error}</p>;
+  if (!rows) return <p className="py-2 text-[11px] text-km-ink-muted">Memuat…</p>;
+  return (
+    <table className="w-full text-[11px]" data-testid="isi-transfer-km">
+      <thead>
+        <tr className="text-left text-km-ink-muted">
+          <th className="py-1 pr-2 font-medium">No. donasi</th>
+          <th className="py-1 pr-2 font-medium">Tanggal</th>
+          <th className="py-1 pr-2 font-medium">Donatur</th>
+          <th className="py-1 pr-2 font-medium">Program</th>
+          <th className="py-1 pr-2 font-medium">Kategori dana</th>
+          <th className="py-1 text-right font-medium">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((d) => (
+          <tr key={d.id} className="border-t border-km-border">
+            <td className="kode whitespace-nowrap py-1 pr-2">{d.ref}</td>
+            <td className="whitespace-nowrap py-1 pr-2">{d.tanggal ? fmtTanggal(d.tanggal) : "—"}</td>
+            <td className="py-1 pr-2">
+              {d.donatur ?? "Anonim"}
+              {d.telepon && <div className="whitespace-nowrap text-[10px] text-km-ink-muted">{d.telepon}</div>}
+            </td>
+            <td className="py-1 pr-2">{d.program ?? "—"}</td>
+            <td className="py-1 pr-2">
+              <DanaTag category={d.category} />
+            </td>
+            <td className="whitespace-nowrap py-1 text-right tabular-nums">{fmtRp(d.jumlah)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot className="border-t border-km-border-strong">
+        {[
+          { label: "Total donasi", nilai: fmtRp(t.gross), kelas: "" },
+          { label: "Potongan KM", nilai: `− ${fmtRp(t.komisi)}`, kelas: "text-km-red-ink" },
+          { label: "Masuk ke rekening", nilai: fmtRp(t.neto), kelas: "font-semibold text-km-green" },
+        ].map((b) => (
+          <tr key={b.label}>
+            <td colSpan={5} className="py-0.5 pr-2 text-right text-km-ink-muted">{b.label}</td>
+            <td className={`whitespace-nowrap py-0.5 text-right tabular-nums ${b.kelas}`}>{b.nilai}</td>
+          </tr>
+        ))}
+      </tfoot>
+    </table>
+  );
+}
+
 /** Daftar transfer KM: donasi umat − potongan = masuk ke rekening. */
 export function DaftarTransferKm({
   data,
@@ -50,7 +121,28 @@ export function DaftarTransferKm({
   loading: boolean;
   error: string | null;
 }) {
+  const router = useRouter();
+  const { user, can } = useAuth();
+  const [terbuka, setTerbuka] = useState<number | null>(null);
+  const [membuka, setMembuka] = useState<number | null>(null);
+  const [gagal, setGagal] = useState<string | null>(null);
   const rows = data?.data ?? [];
+  // API hanya mengizinkan rekonsiliasi dari tingkat yayasan ke atas: rekening
+  // korannya memuat mutasi semua organisasi pemakai rekening itu.
+  const bolehRekon = can("reconcile.import") && user?.scope_type !== "vihara";
+
+  async function cocokkan(t: KmTransfer) {
+    if (t.bank_account_id == null) return;
+    setMembuka(t.id);
+    setGagal(null);
+    try {
+      router.push(`/rekonsiliasi/${await bukaRunTransfer(t.bank_account_id, t.tanggal)}`);
+    } catch (e) {
+      setGagal(e instanceof Error ? e.message : "Gagal membuka rekonsiliasi");
+      setMembuka(null);
+    }
+  }
+
   // Nama organisasi hanya perlu bila transfernya milik lebih dari satu.
   const multi = new Set(rows.map((r) => r.vihara_name)).size > 1;
   return (
@@ -58,8 +150,9 @@ export function DaftarTransferKm({
       <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
         <CardHeader
           title="Transfer dari KalyanaMitta"
-          subtitle="Donasi umat dikurangi potongan KM = uang yang masuk ke rekening"
+          subtitle="Satu baris = satu group transfer. Klik barisnya untuk melihat donasi di dalamnya."
         />
+        {gagal && <p className="px-4 py-2 text-[12px] text-km-red-ink">{gagal}</p>}
         {error ? (
           <p className="px-4 py-3 text-[12px] text-km-red-ink">{error}</p>
         ) : (
@@ -82,33 +175,77 @@ export function DaftarTransferKm({
                   </TrKosong>
                 ) : (
                   rows.map((t) => (
-                    <tr key={t.id} data-testid="transfer-km-baris" className="border-t border-km-border">
-                      <Td className="whitespace-nowrap">
-                        <span className="kode">{t.ref}</span>
-                        {multi && <div className="text-[10px] text-km-ink-muted">{t.vihara_name}</div>}
-                      </Td>
-                      <Td className="whitespace-nowrap">{fmtTanggal(t.tanggal)}</Td>
-                      <TdNominal>
-                        {fmtRp(t.gross)}
-                        <div className="text-[10px] text-km-ink-muted">{t.jumlah_donasi} donasi</div>
-                      </TdNominal>
-                      <TdNominal className="text-km-red-ink">− {fmtRp(t.komisi)}</TdNominal>
-                      <TdNominal>
-                        <span className="font-semibold text-km-green">{fmtRp(t.neto)}</span>
-                        {t.rekening && <div className="text-[10px] text-km-ink-muted">{t.rekening}</div>}
-                      </TdNominal>
-                      <Td className="whitespace-nowrap">
-                        {t.status === "settled" ? (
-                          <span className="rounded bg-km-green-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-green">
-                            Sudah dicocokkan{t.tanggal_koran ? ` · ${fmtTanggal(t.tanggal_koran)}` : ""}
-                          </span>
-                        ) : (
-                          <span className="rounded bg-km-blue-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-blue-ink">
-                            Sudah ditransfer · belum dicocokkan
-                          </span>
-                        )}
-                      </Td>
-                    </tr>
+                    <Fragment key={t.id}>
+                      <tr
+                        data-testid="transfer-km-baris"
+                        className="cursor-pointer border-t border-km-border hover:bg-km-panel-soft"
+                        onClick={() => setTerbuka(terbuka === t.id ? null : t.id)}
+                      >
+                        <Td className="whitespace-nowrap">
+                          <button
+                            type="button"
+                            aria-expanded={terbuka === t.id}
+                            aria-label={`Lihat donasi ${t.ref}`}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <span
+                              aria-hidden
+                              className={`text-[15px] leading-none text-km-ink-muted transition-transform ${terbuka === t.id ? "rotate-90" : ""}`}
+                            >
+                              ›
+                            </span>
+                            <span className="kode">{t.ref}</span>
+                          </button>
+                          {multi && <div className="text-[10px] text-km-ink-muted">{t.vihara_name}</div>}
+                        </Td>
+                        <Td className="whitespace-nowrap">{fmtTanggal(t.tanggal)}</Td>
+                        <TdNominal>
+                          {fmtRp(t.gross)}
+                          <div className="text-[10px] text-km-ink-muted">{t.jumlah_donasi} donasi</div>
+                        </TdNominal>
+                        <TdNominal className="text-km-red-ink">− {fmtRp(t.komisi)}</TdNominal>
+                        <TdNominal>
+                          <span className="font-semibold text-km-green">{fmtRp(t.neto)}</span>
+                          {t.rekening && <div className="text-[10px] text-km-ink-muted">{t.rekening}</div>}
+                        </TdNominal>
+                        <Td className="whitespace-nowrap">
+                          {t.status === "settled" ? (
+                            <span className="rounded bg-km-green-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-green">
+                              Sudah dicocokkan{t.tanggal_koran ? ` · ${fmtTanggal(t.tanggal_koran)}` : ""}
+                            </span>
+                          ) : (
+                            <span className="rounded bg-km-blue-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-blue-ink">
+                              Sudah ditransfer · belum dicocokkan
+                            </span>
+                          )}
+                          {/* Di bawah status, bukan kolom sendiri: kolom ketujuh terpotong di layar laptop. */}
+                          {bolehRekon && t.status !== "settled" && (
+                            <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
+                              {t.bank_account_id != null ? (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  data-testid="cocokkan-transfer"
+                                  disabled={membuka !== null}
+                                  onClick={() => cocokkan(t)}
+                                >
+                                  {membuka === t.id ? "Membuka…" : "Cocokkan dengan rekening koran"}
+                                </Button>
+                              ) : (
+                                <span className="text-[10.5px] text-km-ink-muted">Rekening tujuan belum tercatat</span>
+                              )}
+                            </div>
+                          )}
+                        </Td>
+                      </tr>
+                      {terbuka === t.id && (
+                        <tr className="border-t border-km-border bg-km-panel-soft">
+                          <td colSpan={6} className="px-4 py-2">
+                            <IsiTransfer t={t} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))
                 )}
               </tbody>

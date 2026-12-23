@@ -78,22 +78,36 @@ export const createRun = (payload: { bank_account_id: number; period_month: stri
 export const currentPeriodMonth = () =>
   new Date().toLocaleDateString("en-CA").slice(0, 7);
 
+async function bukaRun(bankAccountId: number, bulan: string): Promise<{ id: number; selesai: boolean }> {
+  try {
+    const run = await createRun({ bank_account_id: bankAccountId, period_month: bulan });
+    return { id: run.id, selesai: false };
+  } catch (e) {
+    const err = e as Error & { status?: number; payload?: { run_id?: number; run_status?: string } };
+    if (err.status === 422 && err.payload?.run_id) {
+      return { id: err.payload.run_id, selesai: err.payload.run_status === "completed" };
+    }
+    throw e;
+  }
+}
+
 /**
  * Buat run untuk bulan berjalan; bila sudah ada (422 + run_id) kembalikan id
  * run yang sudah ada agar UI langsung navigate ke sana.
  */
 export async function createOrOpenRun(bankAccountId: number): Promise<number> {
-  try {
-    const run = await createRun({
-      bank_account_id: bankAccountId,
-      period_month: currentPeriodMonth(),
-    });
-    return run.id;
-  } catch (e) {
-    const err = e as Error & { status?: number; payload?: { run_id?: number } };
-    if (err.status === 422 && err.payload?.run_id) return err.payload.run_id;
-    throw e;
-  }
+  return (await bukaRun(bankAccountId, currentPeriodMonth())).id;
+}
+
+/**
+ * Run untuk mencocokkan satu transfer KM: bulan tanggal transfernya, karena
+ * mutasinya ada di rekening koran bulan itu. Bila bulan itu sudah selesai
+ * direkonsiliasi, uangnya baru masuk sesudahnya, jadi buka bulan berjalan.
+ */
+export async function bukaRunTransfer(bankAccountId: number, tanggalTransfer: string): Promise<number> {
+  const bulan = tanggalTransfer.slice(0, 7);
+  const run = await bukaRun(bankAccountId, bulan);
+  return run.selesai && bulan < currentPeriodMonth() ? createOrOpenRun(bankAccountId) : run.id;
 }
 
 // ---------------------------------------------------------------------------
