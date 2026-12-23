@@ -157,7 +157,7 @@ export function KotakTransferKategori({ status }: { status?: KmProgramList["by_s
   );
 }
 
-/** Satu baris di tab "Per kategori dana": neto transfer yang belum dicocokkan. */
+/** Satu baris di tab "Semua donasi per kategori": neto transfer yang belum dicocokkan. */
 export function InfoTransferKm({ data, onBuka }: { data: KmTransferResponse | null; onBuka: () => void }) {
   const menunggu = (data?.data ?? []).filter((t) => t.status !== "settled");
   if (menunggu.length === 0) return null;

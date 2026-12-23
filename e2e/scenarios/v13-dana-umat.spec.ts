@@ -21,7 +21,7 @@ test.describe("v13 dana umat", () => {
   test("4 tab dana render dengan badge transaksi", async ({ page }) => {
     await login(page, "admin");
     await pickViharaVVG(page);
-    await page.goto("/dana");
+    await page.goto("/dana?tampilan=kategori");
 
     for (const tab of TABS) {
       const btn = page.getByRole("button", { name: new RegExp(tab) });
@@ -37,7 +37,7 @@ test.describe("v13 dana umat", () => {
     await pickViharaVVG(page);
 
     // Baca total awal tab Dana Paramita.
-    await page.goto("/dana");
+    await page.goto("/dana?tampilan=kategori");
     const tab = page.getByRole("button", { name: /Dana Paramita/ }).first();
     await expect(tab).toBeVisible({ timeout: 10_000 });
     await expect(tab).toContainText(/Rp/);
@@ -57,7 +57,7 @@ test.describe("v13 dana umat", () => {
     });
 
     // Reload /dana → total tab bertambah 77.000.
-    await page.goto("/dana");
+    await page.goto("/dana?tampilan=kategori");
     const tabAfter = page.getByRole("button", { name: /Dana Paramita/ }).first();
     await expect(tabAfter).toBeVisible({ timeout: 10_000 });
     await expect

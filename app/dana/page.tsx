@@ -19,8 +19,8 @@ type KmSub = "lunas" | "belum";
 type Source = "" | "km" | "manual";
 
 const VIEWS: { key: View; label: string }[] = [
-  { key: "kategori", label: "Per kategori dana" },
   { key: "km", label: "KalyanaMitta" },
+  { key: "kategori", label: "Semua donasi per kategori" },
 ];
 
 const KM_SUBS: { key: KmSub; label: string }[] = [
@@ -66,7 +66,7 @@ export default function DanaPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [activeTab, setActiveTab] = useState("dana_perayaan");
   const [source, setSource] = useState<Source>("");
-  const [view, setView] = useState<View>("kategori");
+  const [view, setView] = useState<View>("km");
   const [kmSub, setKmSub] = useState<KmSub>("lunas");
   const [paramsRead, setParamsRead] = useState(false);
   const [data, setData] = useState<DanaUmatResponse | null>(null);
@@ -81,11 +81,12 @@ export default function DanaPage() {
   const { viharaId, ready: viharaReady } = useVihara();
   const kunciKm = [activeTab, mode, year, mode === "bulan" ? month : "", viharaId ?? ""].join("|");
 
-  // Tampilan & periode boleh dibawa lewat URL (?tampilan=km[&km=belum]&mode=&year=&month=&sumber=),
-  // mis. dari kartu dashboard atau alamat lama /donasi-km.
+  // Tampilan & periode boleh dibawa lewat URL (?tampilan=kategori[&sumber=] atau ?km=belum,
+  // &mode=&year=&month=), mis. dari kartu dashboard atau alamat lama /donasi-km.
+  // Tanpa ?tampilan= yang terbuka adalah KalyanaMitta.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get("tampilan") === "km") setView("km");
+    if (sp.get("tampilan") === "kategori") setView("kategori");
     if (sp.get("km") === "belum") setKmSub("belum");
     // Alamat lama ?tampilan=belum (tab terpisah sebelum digabung).
     if (sp.get("tampilan") === "belum") {
@@ -93,7 +94,11 @@ export default function DanaPage() {
       setKmSub("belum");
     }
     const s = sp.get("sumber");
-    if (s === "km" || s === "manual") setSource(s);
+    if (s === "km" || s === "manual") {
+      setSource(s);
+      // Tautan lama tab kategori hanya membawa ?sumber=, tanpa ?tampilan=.
+      if (!sp.has("tampilan")) setView("kategori");
+    }
     if (sp.get("mode") === "bulan") setMode("bulan");
     const y = Number(sp.get("year"));
     if (y > 2000) setYear(y);
@@ -106,7 +111,7 @@ export default function DanaPage() {
   useEffect(() => {
     if (!paramsRead) return;
     const sp = new URLSearchParams();
-    if (view === "km") sp.set("tampilan", "km");
+    if (view === "kategori") sp.set("tampilan", "kategori");
     if (view === "km" && kmSub === "belum") sp.set("km", "belum");
     if (view === "kategori" && source) sp.set("sumber", source);
     if (mode === "bulan") {
@@ -244,11 +249,11 @@ export default function DanaPage() {
           ? kmSub === "belum"
             ? "Donasi KalyanaMitta yang belum lunas (hanya informasi)"
             : "Donasi dari platform KalyanaMitta per program"
-          : "Rincian penerimaan per kategori dana"
+          : "Donasi KalyanaMitta dan donasi langsung, per kategori dana"
       }
       actions={periodSelector}
     >
-      {/* Pilihan tampilan: per kategori dana / per program KalyanaMitta */}
+      {/* Pilihan tampilan: donasi KalyanaMitta / semua donasi per kategori */}
       <div
         className="mb-3 inline-flex rounded-lg border border-km-border-strong bg-km-bg p-0.5"
         role="tablist"
@@ -338,7 +343,7 @@ export default function DanaPage() {
           <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
             <CardHeader
               title="Penerimaan Dana Umat"
-              subtitle="Rincian penerimaan per kategori dana"
+              subtitle="Donasi KalyanaMitta dan donasi langsung, per kategori dana"
             />
 
             {/* Pill tab bar — 4 tab sama lebar (mockup .dana-tabs-wrap) */}
