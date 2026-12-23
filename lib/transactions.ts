@@ -48,6 +48,11 @@ export type TransactionRow = {
   /** Kelompok program KM dan nama sesi aslinya; null selain penerimaan KM. */
   km_program?: string | null;
   km_session?: string | null;
+  /**
+   * Donasi atau komisi KalyanaMitta: server menolak pembatalannya dari daftar
+   * transaksi. Dibatalkan lewat menu Rekonsiliasi.
+   */
+  dikelola_km?: boolean;
   counterparty: string | null;
   description: string | null;
   vihara_id: number | null;
