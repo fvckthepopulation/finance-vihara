@@ -88,6 +88,8 @@ type Ctx = {
   detail: RunDetail;
   canImport: boolean;
   canMatch: boolean;
+  /** Server latihan: baris dari file contoh boleh dihapus supaya bisa diulang. */
+  modeLatihan: boolean;
   /** Approve / batalkan approve (memposting jurnal). */
   canApprove: boolean;
   reload: () => void;
@@ -146,6 +148,7 @@ export default function RekonsiliasiRunPage() {
     runId: id,
     detail,
     canImport: canImport && !completed,
+    modeLatihan: user?.app?.mode_latihan ?? false,
     canMatch: canMatch && !completed,
     canApprove: canFinalize && !completed,
     reload,
@@ -193,7 +196,7 @@ export default function RekonsiliasiRunPage() {
             onError={setError}
           />
         )}
-        {ctx.canImport && user?.app?.mode_latihan && <ContohKoranBox runId={id} onError={setError} />}
+        {ctx.canImport && ctx.modeLatihan && <ContohKoranBox runId={id} onError={setError} />}
 
         <Card>
           <div role="tablist" className="flex gap-1 border-b border-km-border px-2">
@@ -992,6 +995,10 @@ function UnmatchedKoranRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
     }
   }
 
+  // Baris dari file bank adalah bukti, jadi hanya yang diketik manual yang bisa
+  // dihapus — kecuali di server latihan.
+  const bolehHapus = ctx.canImport && (line.source === "manual" || ctx.modeLatihan);
+
   async function pickCandidate(c: SuggestionCandidate) {
     setBusy(true);
     ctx.error(null);
@@ -1016,7 +1023,7 @@ function UnmatchedKoranRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
           </div>
           <AmountText direction={lineDirection(line)} amount={lineAmount(line)} />
         </div>
-        {(ctx.canMatch || (ctx.canImport && line.source === "manual")) && (
+        {(ctx.canMatch || bolehHapus) && (
           <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
             {ctx.canMatch && (
               <>
@@ -1035,7 +1042,7 @@ function UnmatchedKoranRow({ line, ctx }: { line: StatementLine; ctx: Ctx }) {
                 )}
               </>
             )}
-            {ctx.canImport && line.source === "manual" && (
+            {bolehHapus && (
               <button
                 type="button"
                 disabled={busy}
