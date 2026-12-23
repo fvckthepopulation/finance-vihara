@@ -117,6 +117,8 @@ export type AuthUser = {
   app?: {
     /** Instance yayasan tunggal — sembunyikan pemilih vihara & konsolidasi. */
     single_entity_mode: boolean;
+    /** Server latihan — tawarkan contoh rekening koran di Rekonsiliasi. */
+    mode_latihan?: boolean;
   };
 };
 

@@ -212,6 +212,22 @@ export type ImportResult = {
   peringatan?: string | null;
 };
 
+export type JenisContohKoran = "cocok" | "tidak_cocok";
+
+/** Mode latihan: unduh contoh rekening koran (CSV) untuk run ini. Hanya
+ *  membuat file — pembukuan baru berubah setelah file itu diunggah & di-approve. */
+export async function unduhContohKoran(runId: number, jenis: JenisContohKoran): Promise<{ blob: Blob; nama: string }> {
+  const headers = new Headers({ Accept: "application/json" });
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_URL}/api/reconciliation/${runId}/contoh-koran?jenis=${jenis}`, { headers });
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(payload?.message ?? `HTTP ${res.status}`);
+  }
+  return { blob: await res.blob(), nama: `CONTOH-koran-${jenis === "cocok" ? "semua-cocok" : "ada-yang-tidak-cocok"}.csv` };
+}
+
 /** Unggah file rekening koran CSV/XLSX (multipart, field `file`) — pakai
  *  fetch mentah agar boundary multipart di-set browser (bukan Content-Type
  *  JSON). Baris yang sudah ada dilewati, jadi aman diunggah ulang. */

@@ -15,6 +15,7 @@ import { MONTHS_ID } from "@/lib/laporanKeuangan";
 import {
   AkunLawan,
   ApprovePair,
+  JenisContohKoran,
   MatchedPair,
   OrganisasiOption,
   PosisiSaldo,
@@ -37,6 +38,7 @@ import {
   tandaiPenyesuaian,
   tandaiSetoranTunai,
   tolakSaran,
+  unduhContohKoran,
   unmatchLine,
 } from "@/lib/reconciliation";
 import { useAuth } from "@/lib/useAuth";
@@ -96,7 +98,7 @@ type Ctx = {
 export default function RekonsiliasiRunPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   // Permission granular RBAC: import (unggah koran), match, finalize.
   const canImport = can("reconcile.import");
   const canMatch = can("reconcile.match");
@@ -191,6 +193,7 @@ export default function RekonsiliasiRunPage() {
             onError={setError}
           />
         )}
+        {ctx.canImport && user?.app?.mode_latihan && <ContohKoranBox runId={id} onError={setError} />}
 
         <Card>
           <div role="tablist" className="flex gap-1 border-b border-km-border px-2">
@@ -338,6 +341,71 @@ function UploadBox({
         </p>
       )}
     </div>
+  );
+}
+
+// ============================================================================
+// Mode latihan: contoh rekening koran
+// ============================================================================
+
+const PILIHAN_CONTOH: { jenis: JenisContohKoran; judul: string; isi: string }[] = [
+  {
+    jenis: "cocok",
+    judul: "Semua transfer cocok",
+    isi: "Semua transfer KalyanaMitta ada dan nominalnya sama, ditambah biaya admin dan bunga.",
+  },
+  {
+    jenis: "tidak_cocok",
+    judul: "Ada yang tidak cocok",
+    isi: "Ada transfer yang beda nominal, tanpa kode group, atau belum masuk, dan uang masuk yang tidak dikenal.",
+  },
+];
+
+function ContohKoranBox({ runId, onError }: { runId: number; onError: (msg: string | null) => void }) {
+  const [sibuk, setSibuk] = useState<JenisContohKoran | null>(null);
+
+  async function unduh(jenis: JenisContohKoran) {
+    setSibuk(jenis);
+    onError(null);
+    try {
+      const { blob, nama } = await unduhContohKoran(runId, jenis);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nama;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      onError(errMsg(e, "Gagal membuat contoh rekening koran"));
+    } finally {
+      setSibuk(null);
+    }
+  }
+
+  return (
+    <section data-testid="contoh-koran" className="rounded-xl border border-km-amber bg-km-amber-soft px-4 py-3">
+      <p className="text-[12.5px] font-semibold text-km-amber-ink">Mode latihan: buat contoh rekening koran</p>
+      <p className="mt-0.5 text-[11px] text-km-ink-soft">
+        Pilih isi filenya, lalu unggah file yang terunduh ke kotak di atas. Membuat file tidak mengubah data; setelah diunggah dan
+        di-approve, jurnalnya benar-benar tercatat di server latihan ini.
+      </p>
+      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+        {PILIHAN_CONTOH.map((p) => (
+          <button
+            key={p.jenis}
+            type="button"
+            disabled={sibuk != null}
+            onClick={() => void unduh(p.jenis)}
+            className="rounded-lg border border-km-border-strong bg-km-panel px-3 py-2 text-left transition hover:border-km-accent disabled:cursor-wait disabled:opacity-60"
+          >
+            <span className="block text-[12px] font-semibold text-km-ink">{sibuk === p.jenis ? "Membuat file…" : `⬇ ${p.judul}`}</span>
+            <span className="mt-0.5 block text-[11px] text-km-ink-muted">{p.isi}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
