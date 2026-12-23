@@ -478,6 +478,24 @@ function BatalkanButton({
     return <span className="text-[11px] text-km-ink-muted">—</span>;
   }
 
+  // Donasi & komisi KalyanaMitta: membatalkannya di sini membuat piutang KM
+  // salah hitung, jadi server menolak. Jalurnya ditunjukkan, bukan tombolnya.
+  if (row.dikelola_km) {
+    return (
+      <span
+        className="whitespace-nowrap text-[11px] text-km-ink-muted"
+        title={
+          row.tipe === "Penerimaan"
+            ? "Salah mencocokkan transfer? Batalkan dari menu Rekonsiliasi. Donasinya yang salah? Hubungi Finance KM."
+            : "Batalkan approve transfernya dari menu Rekonsiliasi, komisinya ikut dibatalkan."
+        }
+        data-testid={`dikelola-km-${row.tipe}-${row.id}`}
+      >
+        {row.tipe === "Penerimaan" ? "Lewat Finance KM" : "Lewat Rekonsiliasi"}
+      </span>
+    );
+  }
+
   async function batalkan() {
     setPending(true);
     const alasan = await dialog.prompt({
