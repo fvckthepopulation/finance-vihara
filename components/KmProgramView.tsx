@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Td, Th } from "@/components/Tabel";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -73,6 +73,14 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
   const [edit, setEdit] = useState<{ kind: "rename" | "merge"; program: KmProgram } | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const kartuRef = useRef<HTMLDivElement>(null);
+
+  /** Menyaring lalu menggeser layar, supaya terlihat bahwa tabel di bawahnya berubah. */
+  function pilihStatus(key: KmDonationStatus) {
+    const lepas = f.status === key;
+    setF({ ...f, status: lepas ? "" : key });
+    if (!lepas) kartuRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   // Pencarian dikirim setelah berhenti mengetik sebentar.
   useEffect(() => {
@@ -120,7 +128,12 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
       </div>
 
       {/* Posisi uang sekaligus filter: klik untuk menyaring, klik lagi untuk melepas. */}
-      <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Filter posisi uang">
+      <div
+        ref={kartuRef}
+        className="mb-3 grid scroll-mt-4 grid-cols-1 gap-2 sm:grid-cols-3"
+        role="group"
+        aria-label="Filter posisi uang"
+      >
         {STATUS_KARTU.map((k) => {
           const aktif = f.status === k.key;
           const s = byStatus?.[k.key];
@@ -130,8 +143,8 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
               type="button"
               aria-pressed={aktif}
               data-testid={`sudah-bayar-status-${k.key}`}
-              onClick={() => setF({ ...f, status: aktif ? "" : k.key })}
-              className={`flex flex-col justify-start rounded-xl border px-3 py-2 text-left transition ${
+              onClick={() => pilihStatus(k.key)}
+              className={`group flex cursor-pointer flex-col justify-start rounded-xl border px-3 py-2 text-left transition ${
                 aktif ? "border-km-ink bg-km-panel shadow-sm" : "border-km-border bg-km-panel hover:border-km-border-strong"
               }`}
             >
@@ -151,6 +164,11 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
                   {s.neto != null
                     ? `donasi ${fmtRp(s.amount)} − potongan ${fmtRp(s.komisi ?? 0)}`
                     : "jumlah donasi, sebelum potongan KM"}
+                </span>
+              )}
+              {(aktif || (s?.count ?? 0) > 0) && (
+                <span className="mt-auto block pt-1.5 text-[11px] font-semibold text-km-accent group-hover:underline">
+                  {aktif ? "Tampilkan semua ×" : "Lihat donasinya ›"}
                 </span>
               )}
             </button>
@@ -189,6 +207,11 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
       </div>
 
       <Card className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+        {rows.length > 0 && (
+          <p className="border-b border-km-border px-3 py-2 text-[11px] text-km-ink-muted">
+            Klik nama program untuk melihat donasinya.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead className="bg-km-bg">
@@ -295,10 +318,20 @@ function ProgramRow({
     <>
       <tr className="cursor-pointer border-t border-km-border hover:bg-km-panel-soft" onClick={onToggle}>
         <Td className="font-medium">
-          {p.name}
-          {p.session_count > 1 && (
-            <span className="ml-1 text-[11px] font-normal text-km-ink-muted">· {p.session_count} sesi</span>
-          )}
+          <button type="button" aria-expanded={expanded} className="flex items-start gap-1.5 text-left">
+            <span
+              aria-hidden
+              className={`text-[15px] leading-[18px] text-km-ink-muted transition-transform ${expanded ? "rotate-90" : ""}`}
+            >
+              ›
+            </span>
+            <span>
+              {p.name}
+              {p.session_count > 1 && (
+                <span className="ml-1 text-[11px] font-normal text-km-ink-muted">· {p.session_count} sesi</span>
+              )}
+            </span>
+          </button>
         </Td>
         <Td>
           <div className="flex flex-wrap gap-1">
