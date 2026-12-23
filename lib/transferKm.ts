@@ -33,6 +33,8 @@ export type KmTransfer = {
   gross: Money;
   komisi: Money;
   neto: Money;
+  /** Rekening tujuan; null = KM tidak menyebut rekening yang dikenal. */
+  bank_account_id?: number | null;
   rekening: string | null;
   vihara_name: string | null;
   status: "menunggu_rekon" | "settled";
@@ -56,6 +58,24 @@ export function getKmTransfers(params: {
   if (params.vihara_id != null) sp.set("vihara_id", String(params.vihara_id));
   if (params.entity_id != null) sp.set("entity_id", String(params.entity_id));
   return api<KmTransferResponse>(`/api/km-transfers?${sp}`);
+}
+
+export type KmTransferDonasi = {
+  id: number;
+  ref: string;
+  tanggal: string | null;
+  donatur: string | null;
+  telepon: string | null;
+  program: string | null;
+  category: string;
+  penerimaan_code: string | null;
+  jumlah: Money;
+};
+
+/** Donasi di dalam satu transfer (satu group KM). */
+export async function getKmTransferDonasi(id: number): Promise<KmTransferDonasi[]> {
+  const r = await api<{ data: KmTransferDonasi[] }>(`/api/km-transfers/${id}/donations`);
+  return r.data;
 }
 
 /** Batas tanggal periode YTD / bulan (YYYY-MM-DD). */
