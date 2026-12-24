@@ -165,7 +165,7 @@ export function KmProgramView({
                 {fmtRp(s?.neto ?? s?.amount ?? 0)}
               </span>
               {k.key === "paid" && (
-                <span className="block text-[10.5px] text-km-ink-muted">piutang, belum ditransfer KM</span>
+                <span className="block text-[10.5px] text-km-ink-muted">belum ditransfer KM</span>
               )}
               {/* Ketiga kartu memakai neto, supaya nilainya tidak turun saat donasi pindah kartu. */}
               {s && s.count > 0 && (
