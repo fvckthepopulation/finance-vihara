@@ -10,7 +10,7 @@ import { KmProgramView } from "@/components/KmProgramView";
 import { KmUnpaidView } from "@/components/KmUnpaidView";
 import { DaftarTransferKm, InfoTransferKm, KotakTransferKategori } from "@/components/TransferKm";
 import { DanaUmatCategory, DanaUmatResponse, getDanaUmat } from "@/lib/danaUmat";
-import { KmProgramList, listKmPrograms } from "@/lib/kmProgram";
+import { KmDonationStatus, KmProgramList, listKmPrograms } from "@/lib/kmProgram";
 import { batasPeriode, getKmTransfers, KmTransferResponse } from "@/lib/transferKm";
 import { useVihara } from "@/lib/useVihara";
 
@@ -68,6 +68,7 @@ export default function DanaPage() {
   const [source, setSource] = useState<Source>("");
   const [view, setView] = useState<View>("km");
   const [kmSub, setKmSub] = useState<KmSub>("lunas");
+  const [statusAwal, setStatusAwal] = useState<KmDonationStatus | "">("");
   const [paramsRead, setParamsRead] = useState(false);
   const [data, setData] = useState<DanaUmatResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +83,7 @@ export default function DanaPage() {
   const kunciKm = [activeTab, mode, year, mode === "bulan" ? month : "", viharaId ?? ""].join("|");
 
   // Tampilan & periode boleh dibawa lewat URL (?tampilan=kategori[&sumber=] atau ?km=belum,
-  // &mode=&year=&month=), mis. dari kartu dashboard atau alamat lama /donasi-km.
+  // &status=, &mode=&year=&month=), mis. dari kartu dashboard atau alamat lama /donasi-km.
   // Tanpa ?tampilan= yang terbuka adalah KalyanaMitta.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -93,6 +94,8 @@ export default function DanaPage() {
       setView("km");
       setKmSub("belum");
     }
+    const st = sp.get("status");
+    if (st === "paid" || st === "ditransfer" || st === "settled") setStatusAwal(st);
     const s = sp.get("sumber");
     if (s === "km" || s === "manual") {
       setSource(s);
@@ -268,7 +271,10 @@ export default function DanaPage() {
             aria-selected={view === v.key}
             onClick={() => {
               // Membuka tab KalyanaMitta selalu mulai dari "Sudah dibayar".
-              if (v.key === "km" && view !== "km") setKmSub("lunas");
+              if (v.key === "km" && view !== "km") {
+                setKmSub("lunas");
+                setStatusAwal("");
+              }
               setView(v.key);
             }}
             className={`rounded-md px-3 py-1.5 text-[12px] font-semibold transition ${
@@ -312,7 +318,10 @@ export default function DanaPage() {
       {view === "km" && kmSub === "lunas" ? (
         <>
           <DaftarTransferKm data={transfer} loading={transferLoading} error={transferError} />
+          {/* key: pilihan status dari URL baru terbaca setelah halaman terpasang. */}
           <KmProgramView
+            key={statusAwal}
+            statusAwal={statusAwal}
             periode={{ mode, year, month, vihara_id: viharaId }}
             ready={viharaReady && paramsRead}
           />

@@ -586,7 +586,7 @@ export function AppShell({ children, title, subtitle, actions }: Props) {
         {/* MAIN — konten scroll sendiri; header tetap sticky di atasnya */}
         <div className="flex flex-1 flex-col min-w-0 overflow-y-auto">
           {/* TOPBAR */}
-          <header className="sticky top-0 z-10 flex h-[60px] items-center justify-between gap-2 border-b border-km-border bg-km-panel px-3 sm:px-5">
+          <header className="sticky top-0 z-10 flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-km-border bg-km-panel px-3 sm:px-5">
             <button
               onClick={() => setMobileOpen(true)}
               className="md:hidden flex-shrink-0 rounded-md border border-km-border bg-km-panel-soft p-2 text-km-ink-soft hover:bg-km-bg"
