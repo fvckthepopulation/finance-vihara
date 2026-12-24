@@ -167,8 +167,8 @@ export function KmProgramView({
               {k.key === "paid" && (
                 <span className="block text-[10.5px] text-km-ink-muted">piutang, belum ditransfer KM</span>
               )}
-              {/* Uang yang ditransfer = donasi − potongan KM; jangan sampai donasinya terbaca sebagai uang masuk. */}
-              {k.key !== "paid" && s && s.count > 0 && (
+              {/* Ketiga kartu memakai neto, supaya nilainya tidak turun saat donasi pindah kartu. */}
+              {s && s.count > 0 && (
                 <span className="block text-[10.5px] tabular-nums text-km-ink-muted">
                   {s.neto != null
                     ? `donasi ${fmtRp(s.amount)} − potongan ${fmtRp(s.komisi ?? 0)}`
@@ -228,7 +228,7 @@ export function KmProgramView({
                 <Th>Program</Th>
                 <Th>Kategori Dana</Th>
                 <Th className="text-right">Donasi</Th>
-                <Th className="text-right">Di KalyanaMitta</Th>
+                <Th className="text-right">Donasi di KalyanaMitta</Th>
                 <Th className="text-right">Donasi sudah ditransfer</Th>
                 <Th className="text-right">Donasi sudah dicocokkan</Th>
                 <Th className="text-right">Total</Th>
@@ -262,8 +262,7 @@ export function KmProgramView({
         </div>
         {rows.length > 0 && (
           <p className="border-t border-km-border px-3 py-2 text-[11px] text-km-ink-muted">
-            Angka per program adalah donasi umat sebelum potongan KM. Potongan dihitung per transfer, bukan per
-            program.
+            Angka per program adalah donasi umat sebelum potongan KM.
           </p>
         )}
       </Card>

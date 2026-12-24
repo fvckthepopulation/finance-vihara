@@ -52,7 +52,7 @@ export type KmProgramList = {
   by_status?: Record<KmDonationStatus, KmStatusRingkas>;
 };
 
-/** amount = donasi sebelum potongan; neto null = tidak bisa dipastikan (donasi dari satu transfer tampil sebagian). */
+/** amount = donasi sebelum potongan; neto null = tidak bisa dipastikan (satu transfer tampil sebagian, atau ada donasi yang potongannya belum diketahui). */
 export type KmStatusRingkas = { count: number; amount: number; komisi?: number | null; neto?: number | null };
 
 function qs(p: PeriodeParams, f: KmProgramFilter = {}): string {

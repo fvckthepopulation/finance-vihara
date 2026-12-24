@@ -70,7 +70,11 @@ export function DashboardRingkasan({ data, periode }: { data: DashboardSummary; 
                 testId="dashboard-donasi-km"
                 label="Masih di KalyanaMitta"
                 nilai={fmtRp(kerja.di_km.total)}
-                ket={kerja.di_km.jumlah > 0 ? `${kerja.di_km.jumlah} donasi, menunggu ditransfer KM` : "Tidak ada yang menunggu"}
+                ket={
+                  kerja.di_km.jumlah === 0
+                    ? "Tidak ada yang menunggu"
+                    : `${kerja.di_km.jumlah} donasi, ${kerja.di_km.komisi != null ? "sudah dipotong komisi" : "sebelum potongan KM"}`
+                }
                 ajakan="Lihat donasinya"
               />
             )}
