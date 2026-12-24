@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { DanaTag } from "@/components/DanaTag";
 import { Field, Input, Select } from "@/components/Field";
+import { KategoriProgramModal } from "@/components/KategoriProgramModal";
 import { Modal } from "@/components/Modal";
 import { Toast } from "@/components/Toast";
 import { fmtTanggal } from "@/lib/tanggal";
@@ -69,6 +70,7 @@ export function KmProgramView({
   const { mode, year, month, vihara_id: viharaId } = periode;
   const { can } = useAuth();
   const isOperator = can("km.map");
+  const bolehKategori = can("journal.create");
 
   const [rows, setRows] = useState<KmProgram[]>([]);
   const [total, setTotal] = useState(0);
@@ -80,6 +82,7 @@ export function KmProgramView({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [edit, setEdit] = useState<{ kind: "rename" | "merge"; program: KmProgram } | null>(null);
+  const [kategoriProgram, setKategoriProgram] = useState<KmProgram | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const kartuRef = useRef<HTMLDivElement>(null);
@@ -253,6 +256,7 @@ export function KmProgramView({
                   onToggle={() => setOpen(open === p.id ? null : p.id)}
                   periode={periode}
                   filter={filter}
+                  onKategori={bolehKategori && p.id !== 0 ? () => setKategoriProgram(p) : undefined}
                   onRename={isOperator && p.id !== 0 ? () => setEdit({ kind: "rename", program: p }) : undefined}
                   onMerge={isOperator && p.id !== 0 ? () => setEdit({ kind: "merge", program: p }) : undefined}
                 />
@@ -267,6 +271,19 @@ export function KmProgramView({
         )}
       </Card>
 
+      {kategoriProgram && (
+        <KategoriProgramModal
+          program={kategoriProgram}
+          viharaId={viharaId}
+          onClose={() => setKategoriProgram(null)}
+          onDone={(message) => {
+            setKategoriProgram(null);
+            setToast({ message, tone: "success" });
+            setOpen(null);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
       {edit && (
         <EditModal
           kind={edit.kind}
@@ -300,6 +317,7 @@ function ProgramRow({
   onToggle,
   periode,
   filter,
+  onKategori,
   onRename,
   onMerge,
 }: {
@@ -308,6 +326,7 @@ function ProgramRow({
   onToggle: () => void;
   periode: KmPeriode;
   filter: KmProgramFilter;
+  onKategori?: () => void;
   onRename?: () => void;
   onMerge?: () => void;
 }) {
@@ -354,6 +373,9 @@ function ProgramRow({
         <Td className="whitespace-nowrap text-right tabular-nums">{fmtRp(p.total_settled)}</Td>
         <Td className="whitespace-nowrap text-right font-semibold tabular-nums text-km-green">{fmtRp(p.total)}</Td>
         <Td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+          {onKategori && (
+            <Button variant="default" onClick={onKategori}>Kategori dana</Button>
+          )}{" "}
           {onRename && (
             <Button variant="default" onClick={onRename}>Ganti nama</Button>
           )}{" "}

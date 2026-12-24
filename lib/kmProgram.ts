@@ -91,3 +91,42 @@ export function mergeKmProgram(id: number, intoId: number) {
     body: JSON.stringify({ into_id: intoId }),
   });
 }
+
+/** Kategori dana program di satu organisasi; null = ikut kategori dari KalyanaMitta. */
+export type KategoriOrganisasi = {
+  vihara_id: number;
+  code: string;
+  name: string;
+  kategori: string | null;
+  donasi: {
+    category: string;
+    kategori_km: string | null;
+    count: number;
+    total: number;
+    /** Bagian yang ada di periode tutup buku, jadi tidak bisa dipindahkan. */
+    terkunci: number;
+    total_terkunci: number;
+  }[];
+};
+
+export type RiwayatKategori = {
+  id: number;
+  vihara_id: number;
+  vihara_name: string | null;
+  kategori: string | null;
+  dipindahkan: number;
+  total: number;
+  oleh: string | null;
+  pada: string;
+};
+
+export function getKategoriProgram(id: number) {
+  return api<{ organisasi: KategoriOrganisasi[]; riwayat: RiwayatKategori[] }>(`/api/km-programs/${id}/kategori`);
+}
+
+export function aturKategoriProgram(id: number, body: { vihara_id: number; kategori: string | null; pindahkan: boolean }) {
+  return api<{ dipindahkan: number; total: number; jurnal: number; terkunci: number }>(`/api/km-programs/${id}/kategori`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
