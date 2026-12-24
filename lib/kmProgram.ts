@@ -125,7 +125,17 @@ export function getKategoriProgram(id: number) {
 }
 
 export function aturKategoriProgram(id: number, body: { vihara_id: number; kategori: string | null; pindahkan: boolean }) {
-  return api<{ dipindahkan: number; total: number; jurnal: number; terkunci: number }>(`/api/km-programs/${id}/kategori`, {
+  return api<{
+    dipindahkan: number;
+    total: number;
+    jurnal: number;
+    terkunci: number;
+    /** Pengeluaran lama yang kini dibiayai dana ini, dan nilainya. */
+    biaya: number;
+    dilepas: number;
+    /** Pengeluaran di periode tutup buku yang tidak ikut dihitung. */
+    biaya_terkunci: number;
+  }>(`/api/km-programs/${id}/kategori`, {
     method: "PUT",
     body: JSON.stringify(body),
   });
