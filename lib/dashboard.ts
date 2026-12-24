@@ -29,7 +29,8 @@ export type DashboardSummary = {
   /** Per hari ini, tidak mengikuti periode; null = akun tidak berizin. */
   saldo_kas: { total: number; per: string } | null;
   perlu_dikerjakan: {
-    di_km: Menunggu | null;
+    /** total = neto; bila ada potongan yang belum diketahui, komisi null dan total = nilai donasi. */
+    di_km: (Menunggu & { donasi?: number; komisi?: number | null }) | null;
     /** total = neto, sebesar uang yang masuk rekening. */
     ditransfer: Menunggu | null;
     persetujuan: number | null;
