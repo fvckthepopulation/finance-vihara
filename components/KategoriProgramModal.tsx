@@ -96,7 +96,9 @@ export function KategoriProgramModal({
       const tujuan = kategori ? danaCategoryLabel(kategori) : "kategori dari KalyanaMitta";
       onDone(
         `Donasi "${program.name}" berikutnya masuk ${tujuan}.` +
-          (r.dipindahkan ? ` ${r.dipindahkan} donasi lama (${fmtRp(r.total)}) ikut dipindahkan.` : ""),
+          (r.dipindahkan ? ` ${r.dipindahkan} donasi lama (${fmtRp(r.total)}) ikut dipindahkan.` : "") +
+          (r.biaya ? ` ${r.biaya} pengeluaran lama (${fmtRp(r.dilepas)}) kini memakai dana ini.` : "") +
+          (r.biaya_terkunci ? ` ${r.biaya_terkunci} pengeluaran di periode tutup buku tidak ikut dihitung.` : ""),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
@@ -178,6 +180,8 @@ export function KategoriProgramModal({
                       <span className="block text-[11px] text-km-ink-muted">
                         Total penerimaan tidak berubah. Kalau jenis pembatasannya berbeda, jurnal koreksinya dibuat
                         otomatis.
+                        {beda.some((d) => terikat(kategori || d.kategori_km || d.category)) &&
+                          " Pengeluaran sejenis yang sudah tercatat sejak donasinya masuk ikut memakai dana ini."}
                       </span>
                     </span>
                   </label>

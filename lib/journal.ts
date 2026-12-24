@@ -81,6 +81,8 @@ export const JOURNAL_SOURCE_LABEL: Record<string, string> = {
   pembayaran: "Pembayaran",
   penerimaan: "Penerimaan",
   penerimaan_kategori: "Pindah Kategori Dana",
+  pelepasan_pembatasan: "Pelepasan Pembatasan",
+  pelepasan_pembatasan_void: "Balik Pelepasan Pembatasan",
   invoice: "AP Invoice",
   invoice_reversal: "Balik AP Invoice",
   payment: "AP Payment",
