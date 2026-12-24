@@ -56,7 +56,16 @@ export type KmPeriode = { mode: "ytd" | "bulan"; year: number; month: number; vi
  * jadi "Puja Bakti Minggu 6" dan "Puja Bakti 13-12" tampil sebagai satu
  * program Puja Bakti. Periode & organisasi diatur oleh halaman induk.
  */
-export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: boolean }) {
+export function KmProgramView({
+  periode,
+  ready,
+  statusAwal = "",
+}: {
+  periode: KmPeriode;
+  ready: boolean;
+  /** Kartu posisi uang yang langsung terpilih, mis. dari Dashboard (?status=). */
+  statusAwal?: KmDonationStatus | "";
+}) {
   const { mode, year, month, vihara_id: viharaId } = periode;
   const { can } = useAuth();
   const isOperator = can("km.map");
@@ -65,7 +74,7 @@ export function KmProgramView({ periode, ready }: { periode: KmPeriode; ready: b
   const [total, setTotal] = useState(0);
   const [count, setCount] = useState(0);
   const [byStatus, setByStatus] = useState<KmProgramList["by_status"]>();
-  const [f, setF] = useState({ ...FILTER_AWAL });
+  const [f, setF] = useState({ ...FILTER_AWAL, status: statusAwal });
   const [cari, setCari] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

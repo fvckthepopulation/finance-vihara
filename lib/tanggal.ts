@@ -33,3 +33,8 @@ export function fmtTanggalWaktu(nilai: string | null | undefined): string {
 export function fmtHariIni(): string {
   return fmtTanggal(new Date().toLocaleDateString("en-CA"));
 }
+
+export const NAMA_BULAN = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
