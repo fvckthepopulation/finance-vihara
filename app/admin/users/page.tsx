@@ -1,7 +1,7 @@
 "use client";
 
 import { fmtTanggal } from "@/lib/tanggal";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pagination, PER_PAGE_DEFAULT } from "@/components/Pagination";
 import { Td, TdAksi, Th, ThAksi } from "@/components/Tabel";
 import {
@@ -220,8 +220,16 @@ function UserForm({
     user?.entity_id ?? entities[0]?.id ?? null,
   );
   const [viharaIds, setViharaIds] = useState<number[]>(user?.vihara_ids ?? []);
+  const [noWa, setNoWa] = useState(user?.no_wa ? user.no_wa.replace(/^62/, "0") : "");
+  const [waDonasi, setWaDonasi] = useState(user?.wa_donasi ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Formulirnya panjang: pesan gagal ada di paling bawah, jadi digulirkan ke sana.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   // Ganti role → ikuti anjuran scope-nya, selama user belum punya scope
   // sendiri (hanya saat membuat baru).
@@ -265,12 +273,14 @@ function UserForm({
         entity_id: scopeType === "global" ? entityId : entityId,
         vihara_ids: scopeType === "vihara" ? viharaIds : [],
       };
+      const nomor = noWa.trim();
+      const wa = { no_wa: nomor || null, wa_donasi: nomor !== "" && waDonasi };
       if (user) {
-        const payload: UpdateUserPayload = { name, email, role, ...scope };
+        const payload: UpdateUserPayload = { name, email, role, ...scope, ...wa };
         if (password) payload.password = password;
         await updateAdminUser(user.id, payload);
       } else {
-        await createAdminUser({ name, email, password, role, ...scope });
+        await createAdminUser({ name, email, password, role, ...scope, ...wa });
       }
       onSaved();
     } catch (e) {
@@ -399,8 +409,43 @@ function UserForm({
             )}
           </div>
 
+          <div className="rounded-lg border border-km-border bg-km-panel-soft p-3">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-km-ink-muted">
+              Kabar lewat WhatsApp
+            </p>
+            <Field label="Nomor WhatsApp (boleh kosong)">
+              <Input
+                data-testid="no-wa"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                maxLength={30}
+                value={noWa}
+                onChange={(e) => setNoWa(e.target.value)}
+                placeholder="0812 3456 7890"
+              />
+            </Field>
+            <label
+              className={`mt-2 flex items-start gap-2 text-[12px] ${noWa.trim() ? "cursor-pointer" : "opacity-50"}`}
+            >
+              <input
+                data-testid="wa-donasi"
+                type="checkbox"
+                className="mt-0.5"
+                disabled={!noWa.trim()}
+                checked={noWa.trim() !== "" && waDonasi}
+                onChange={(e) => setWaDonasi(e.target.checked)}
+              />
+              <span>Kabari saat ada donasi dibayar</span>
+            </label>
+            <p className="mt-1 text-[11px] text-km-ink-muted">
+              Hanya donasi KalyanaMitta di organisasi yang boleh dilihat pengguna ini. Dirangkum paling
+              banyak 5 pesan sehari, antara pukul 07.00 dan 21.00.
+            </p>
+          </div>
+
           {error && (
-            <p className="rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">
+            <p ref={errorRef} role="alert" className="rounded-lg border border-km-red bg-km-red-soft px-3 py-2 text-[12px] text-km-red-ink whitespace-pre-line">
               {error}
             </p>
           )}

@@ -14,6 +14,10 @@ export type AdminUser = {
   vihara_ids: number[];
   /** Hanya terisi bila user terkunci ke tepat satu vihara. */
   vihara_id: number | null;
+  /** Nomor WhatsApp dalam bentuk 628…; null = belum diisi. */
+  no_wa: string | null;
+  /** Dikabari lewat WhatsApp saat donasi KM sudah dibayar. */
+  wa_donasi: boolean;
   created_at: string;
   roles: string[];
 };
@@ -58,6 +62,9 @@ export type CreateUserPayload = {
   scope_type: ScopeType;
   /** Wajib (minimal satu) bila scope_type = "vihara". */
   vihara_ids?: number[];
+  no_wa?: string | null;
+  /** Hanya bisa dinyalakan bila nomornya terisi. */
+  wa_donasi?: boolean;
 };
 
 export const createAdminUser = (payload: CreateUserPayload) =>
