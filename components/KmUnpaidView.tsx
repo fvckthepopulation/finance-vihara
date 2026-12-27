@@ -16,13 +16,13 @@ import type { KmPeriode } from "@/components/KmProgramView";
 
 const fmtRp = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
 
-const STATUS: Record<KmBelumBayarStatus, { label: string; tone: "info" | "warn" | "danger" }> = {
-  unpaid: { label: "Belum dibayar", tone: "info" },
-  expired: { label: "Kedaluwarsa", tone: "warn" },
+const STATUS: Record<KmBelumBayarStatus, { label: string; tone: "warn" | "neutral" | "danger" }> = {
+  unpaid: { label: "Belum dibayar", tone: "warn" },
+  expired: { label: "Kedaluwarsa", tone: "neutral" },
   cancelled: { label: "Dibatalkan", tone: "danger" },
 };
 
-const TONE_TEXT = { info: "text-km-blue-ink", warn: "text-km-amber-ink", danger: "text-km-red-ink" } as const;
+const TONE_TEXT = { warn: "text-km-amber-ink", neutral: "text-km-ink-soft", danger: "text-km-red-ink" } as const;
 
 const FILTER_AWAL = { status: "" as KmBelumBayarStatus | "", program: "", cari: "" };
 

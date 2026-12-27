@@ -214,7 +214,7 @@ export function DaftarTransferKm({
                               Sudah dicocokkan{t.tanggal_koran ? ` · ${fmtTanggal(t.tanggal_koran)}` : ""}
                             </span>
                           ) : (
-                            <span className="rounded bg-km-blue-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-blue-ink">
+                            <span className="rounded bg-km-purple-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-km-purple">
                               Sudah ditransfer · belum dicocokkan
                             </span>
                           )}
@@ -283,7 +283,9 @@ export function KotakTransferKategori({ status }: { status?: KmProgramList["by_s
       <div className="text-[11px] text-km-ink-muted">
         {pasti ? "Ditransfer KalyanaMitta (neto)" : "Donasi yang sudah ditransfer KalyanaMitta"}
       </div>
-      <div className="text-[18px] font-medium tabular-nums text-km-blue-ink">{fmtRp(jumlah(nilai))}</div>
+      <div className={`text-[18px] font-medium tabular-nums ${ada[0] === menunggu ? "text-km-purple" : "text-km-green"}`}>
+        {fmtRp(jumlah(nilai))}
+      </div>
       <div className="text-[10.5px] tabular-nums text-km-ink-muted">
         {pasti
           ? `donasi ${fmtRp(jumlah((s) => s.amount))} − potongan ${fmtRp(jumlah((s) => num(s.komisi ?? 0)))}`
@@ -304,7 +306,7 @@ export function InfoTransferKm({ data, onBuka }: { data: KmTransferResponse | nu
       type="button"
       onClick={onBuka}
       data-testid="info-transfer-km"
-      className="mb-3 block w-full rounded-lg border border-km-border bg-km-blue-soft px-3 py-2 text-left text-[12px] text-km-blue-ink hover:border-km-border-strong"
+      className="mb-3 block w-full rounded-lg border border-km-border bg-km-purple-soft px-3 py-2 text-left text-[12px] text-km-purple hover:border-km-border-strong"
     >
       KalyanaMitta <strong>sudah mentransfer</strong>{" "}
       <strong className="tabular-nums">{fmtRp(jumlah("neto"))}</strong> (donasi {fmtRp(jumlah("gross"))} − potongan{" "}
