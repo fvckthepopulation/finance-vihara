@@ -357,7 +357,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
           <p className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: "#A32D2D" }}>{fmtRp(pg?.komisi.total)}</p>
           <p className="mt-0.5 text-[10px]" style={{ color: "#A32D2D" }}>{pg?.komisi.count ?? 0} batch</p>
         </div>
-        <div data-testid="pg-ditransfer-box" className="rounded-lg border border-km-border bg-km-blue-soft px-3.5 py-3 text-km-blue-ink">
+        <div data-testid="pg-ditransfer-box" className="rounded-lg border border-km-border bg-km-purple-soft px-3.5 py-3 text-km-purple">
           <p className="text-[10px] font-semibold uppercase">Sudah ditransfer, belum dicocokkan (neto)</p>
           <p className="mt-1 text-[20px] font-bold tabular-nums">{fmtRp(pg?.rincian_1160?.neto ?? 0)}</p>
           <p className="mt-0.5 text-[10px]">
@@ -460,8 +460,8 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
                           !escrow
                             ? { background: "var(--km-green-soft)", color: "var(--km-green)" }
                             : ditransfer
-                              ? { background: "var(--km-blue-soft)", color: "var(--km-blue)" }
-                              : { background: "var(--km-amber-soft)", color: "var(--km-amber)" }
+                              ? { background: "var(--km-purple-soft)", color: "var(--km-purple)" }
+                              : { background: "var(--km-blue-soft)", color: "var(--km-blue)" }
                         }
                       >
                         {!escrow ? "Settled" : ditransfer ? "Ditransfer KM" : "Di KalyanaMitta"}
@@ -532,7 +532,7 @@ function PgTab({ pg }: { pg: PgClearingData | null }) {
                     {s.status === "menunggu_rekon" ? (
                       <span
                         className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                        style={{ background: "var(--km-amber-soft)", color: "var(--km-amber)" }}
+                        style={{ background: "var(--km-purple-soft)", color: "var(--km-purple)" }}
                         title="KM sudah mentransfer. Cocokkan transfernya di Rekonsiliasi Bank (berita = kode group), lalu selesaikan rekonsiliasinya."
                       >
                         Menunggu rekon

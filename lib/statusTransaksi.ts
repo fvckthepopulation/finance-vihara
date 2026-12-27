@@ -48,9 +48,13 @@ export const KM_STATUS_LABEL: Record<KmStatus, string> = {
   settled: "Settled",
 };
 
-export const KM_STATUS_TONE: Record<KmStatus, "neutral" | "info" | "warn" | "success" | "danger"> = {
-  paid: "warn",
-  ditransfer: "info",
+/**
+ * Warnanya sama dengan di aplikasi KalyanaMitta Finance: biru = uang masih di
+ * KM, ungu = sudah ditransfer, hijau hanya bila sudah diterima organisasi.
+ */
+export const KM_STATUS_TONE: Record<KmStatus, "info" | "purple" | "success"> = {
+  paid: "info",
+  ditransfer: "purple",
   settled: "success",
 };
 

@@ -23,20 +23,15 @@ import {
   mergeKmProgram,
   renameKmProgram,
 } from "@/lib/kmProgram";
+import { KM_STATUS_TONE } from "@/lib/statusTransaksi";
 
 const fmtRp = (n: string | number) =>
   "Rp " + Math.round(typeof n === "string" ? Number(n) : n).toLocaleString("id-ID");
 
-const STATUS_TONE: Record<string, "warn" | "info" | "success"> = {
-  paid: "warn",
-  ditransfer: "info",
-  settled: "success",
-};
-
 /** Kartu posisi uang, sekaligus filter (klik untuk menyaring, klik lagi untuk melepas). */
 const STATUS_KARTU: { key: KmDonationStatus; label: string; tone: string }[] = [
-  { key: "paid", label: "Di KalyanaMitta", tone: "text-km-amber-ink" },
-  { key: "ditransfer", label: "Sudah ditransfer", tone: "text-km-blue-ink" },
+  { key: "paid", label: "Di KalyanaMitta", tone: "text-km-blue-ink" },
+  { key: "ditransfer", label: "Sudah ditransfer", tone: "text-km-purple" },
   { key: "settled", label: "Sudah dicocokkan", tone: "text-km-green" },
 ];
 
@@ -418,7 +413,7 @@ function ProgramRow({
                       </td>
                       <td className="whitespace-nowrap py-1 pr-4 text-right tabular-nums">{fmtRp(d.amount)}</td>
                       <td className="py-1 pr-2">
-                        <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{d.status_label}</Badge>
+                        <Badge tone={KM_STATUS_TONE[d.status] ?? "neutral"}>{d.status_label}</Badge>
                       </td>
                       <td className="py-1 pr-2">{d.session ?? "—"}</td>
                       <td className="py-1 pr-2">{d.vihara_name ?? "—"}</td>
