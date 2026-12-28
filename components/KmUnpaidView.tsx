@@ -27,8 +27,8 @@ const TONE_TEXT = { warn: "text-km-amber-ink", neutral: "text-km-ink-soft", dang
 const FILTER_AWAL = { status: "" as KmBelumBayarStatus | "", program: "", cari: "" };
 
 /**
- * Donasi KalyanaMitta untuk vihara ini yang BELUM lunas (tampilan "Belum
- * dibayar" di Penerimaan Dana Umat). Dibaca langsung dari KalyanaMitta saat
+ * Donasi KalyanaMitta untuk vihara ini yang BELUM dibayar (tab "Belum bayar"
+ * di Penerimaan Dana Umat). Dibaca langsung dari KalyanaMitta saat
  * dibuka; hanya informasi — belum menjadi penerimaan, tidak masuk laporan.
  */
 export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: boolean }) {
@@ -83,7 +83,7 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
 
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-[13px] text-km-ink">
-          Total belum lunas{" "}
+          Total belum bayar{" "}
           <span className="font-semibold tabular-nums" data-testid="belum-bayar-total">
             {fmtRp(res?.summary.total_amount ?? 0)}
           </span>{" "}
@@ -169,7 +169,7 @@ export function KmUnpaidView({ periode, ready }: { periode: KmPeriode; ready: bo
               {!loading && rows.length === 0 && (
                 <tr>
                   <td colSpan={multiVihara ? 7 : 6} className="px-3 py-10 text-center text-km-ink-muted">
-                    Tidak ada donasi belum lunas pada periode & filter ini.
+                    Tidak ada donasi belum dibayar pada periode & filter ini.
                   </td>
                 </tr>
               )}
