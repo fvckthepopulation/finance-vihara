@@ -10,6 +10,18 @@ import { useAuth } from "@/lib/useAuth";
 
 const ASAL: AsalKey[] = ["platform", "transfer", "tunai", "lainnya"];
 
+/**
+ * Keterangan kartu Total pengeluaran. Komisi KalyanaMitta tercatat otomatis
+ * (tidak diinput pengurus), jadi disebut supaya angkanya tidak membingungkan.
+ */
+function ketPengeluaran({ count, komisi_km, by_dana }: DashboardSummary["pengeluaran"]): string {
+  const jumlah = `${count} transaksi`;
+  if (!komisi_km || komisi_km < 0) return jumlah;
+  return by_dana.length === 1
+    ? `${jumlah}, semuanya komisi KalyanaMitta`
+    : `${jumlah}, termasuk komisi KalyanaMitta ${fmtRp(komisi_km).replace(" ", "\u00A0")}`; // Rp dan angkanya tetap sebaris
+}
+
 /** Tab Ringkasan: totalnya sama dengan Laporan Keuangan untuk periode yang sama. */
 export function DashboardRingkasan({ data, periode }: { data: DashboardSummary; periode: PeriodeDashboard }) {
   const { can } = useAuth();
@@ -37,7 +49,7 @@ export function DashboardRingkasan({ data, periode }: { data: DashboardSummary; 
         <KartuAngka
           label="Total pengeluaran"
           nilai={fmtRp(keluar.total)}
-          ket={`${keluar.count} transaksi`}
+          ket={ketPengeluaran(keluar)}
           testId="dashboard-total-pengeluaran"
         />
         <KartuAngka
@@ -140,6 +152,11 @@ export function DashboardRingkasan({ data, periode }: { data: DashboardSummary; 
         <div className="md:col-span-2">
           <RincianBatang
             judul="Pengeluaran per kategori"
+            ket={
+              (keluar.komisi_km ?? 0) > 0
+                ? "Biaya layanan aplikasi dibayar umat, jadi bukan pengeluaran organisasi."
+                : undefined
+            }
             testId="dashboard-pengeluaran"
             warna={WARNA.keluar}
             total={keluar.total}
