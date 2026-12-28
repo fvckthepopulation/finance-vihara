@@ -22,7 +22,8 @@ export type DashboardSummary = {
     /** Donasi belum teridentifikasi — belum diakui sebagai pendapatan. */
     suspense: Angka;
   };
-  pengeluaran: Angka & { by_dana: (Angka & { dana: string })[] };
+  /** komisi_km = bagian dari total yang berupa komisi KalyanaMitta. */
+  pengeluaran: Angka & { komisi_km?: number; by_dana: (Angka & { dana: string })[] };
   selisih: number;
   /** Selalu 12 bulan pada tahun yang dipilih. */
   tren: { bulan: number; masuk: number; keluar: number }[];
