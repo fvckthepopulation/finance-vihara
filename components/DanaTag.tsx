@@ -23,7 +23,7 @@ export const DANA_CATEGORY_LABEL: Record<string, string> = {
   biaya_operasional: "Biaya Operasional",
   biaya_paramita: "Biaya Paramita",
   biaya_perayaan: "Biaya Perayaan",
-  komisi_platform: "Komisi Platform",
+  komisi_platform: "Komisi KalyanaMitta",
   utang_lain: "Utang Lain",
   biaya_lainnya: "Biaya Lainnya",
 };

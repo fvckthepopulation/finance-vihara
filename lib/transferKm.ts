@@ -140,4 +140,4 @@ export function catatanPenerimaanKm(r: Angka & { di_km: Money }): string[] {
 }
 
 export const CATATAN_FILTER_DANA =
-  "Potongan KalyanaMitta (Komisi Platform) tidak termasuk dalam laporan ini karena filter kategori dana sedang dipakai.";
+  "Komisi KalyanaMitta tidak termasuk dalam laporan ini karena filter kategori dana sedang dipakai.";
