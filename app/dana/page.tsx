@@ -25,7 +25,7 @@ const VIEWS: { key: View; label: string }[] = [
 
 const KM_SUBS: { key: KmSub; label: string }[] = [
   { key: "lunas", label: "Sudah dibayar" },
-  { key: "belum", label: "Belum lunas" },
+  { key: "belum", label: "Belum bayar" },
 ];
 
 const fmtRp = (n: string | number) =>
@@ -250,7 +250,7 @@ export default function DanaPage() {
       subtitle={
         view === "km"
           ? kmSub === "belum"
-            ? "Donasi KalyanaMitta yang belum lunas (hanya informasi)"
+            ? "Donasi KalyanaMitta yang belum dibayar (hanya informasi)"
             : "Donasi dari platform KalyanaMitta per program"
           : "Donasi KalyanaMitta dan donasi langsung, per kategori dana"
       }

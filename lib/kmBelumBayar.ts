@@ -25,7 +25,7 @@ export type KmBelumBayarResponse = {
   meta: { page: number; per_page: number; total: number; last_page: number };
 };
 
-/** Donasi KalyanaMitta yang belum lunas — dibaca langsung dari KM, hanya informasi. */
+/** Donasi KalyanaMitta yang belum dibayar — dibaca langsung dari KM, hanya informasi. */
 export function getKmBelumBayar(params: {
   mode: "ytd" | "bulan";
   year: number;
