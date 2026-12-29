@@ -16,7 +16,7 @@ export type AdminUser = {
   vihara_id: number | null;
   /** Nomor WhatsApp dalam bentuk 628…; null = belum diisi. */
   no_wa: string | null;
-  /** Dikabari lewat WhatsApp saat donasi KM sudah dibayar. */
+  /** Dikabari lewat WhatsApp saat Finance KM sudah mentransfer & settle. */
   wa_donasi: boolean;
   created_at: string;
   roles: string[];

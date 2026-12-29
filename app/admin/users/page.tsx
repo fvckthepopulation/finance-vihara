@@ -436,11 +436,11 @@ function UserForm({
                 checked={noWa.trim() !== "" && waDonasi}
                 onChange={(e) => setWaDonasi(e.target.checked)}
               />
-              <span>Kabari saat ada donasi dibayar</span>
+              <span>Kabari saat KalyanaMitta mentransfer donasi</span>
             </label>
             <p className="mt-1 text-[11px] text-km-ink-muted">
-              Hanya donasi KalyanaMitta di organisasi yang boleh dilihat pengguna ini. Dirangkum paling
-              banyak 5 pesan sehari, antara pukul 07.00 dan 21.00.
+              Hanya transfer untuk organisasi yang boleh dilihat pengguna ini. Dikirim antara pukul 07.00
+              dan 21.00; transfer yang berdekatan digabung jadi satu pesan.
             </p>
           </div>
 
